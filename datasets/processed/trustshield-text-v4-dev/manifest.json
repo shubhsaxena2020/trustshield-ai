@@ -1,0 +1,62 @@
+{
+  "seed": 20260927,
+  "v3_dev_carryover_rows": 4629,
+  "new_public_rows_added": 4448,
+  "total_rows": 9077,
+  "template_groups": 8412,
+  "splits": {
+    "train": {
+      "rows": 6342,
+      "positives": 754,
+      "real": 5347,
+      "synthetic": 995,
+      "by_source": {
+        "agy-gen-fraud-v1": 277,
+        "agy-gen-hardening-v2": 437,
+        "agy-gen-legit-v1": 281,
+        "ealvaradob_phishing-dataset_texts": 153,
+        "ucI_sms_spam": 3766,
+        "india_spam_sms": 1428
+      },
+      "sha256": "59807247a7a3b4ba29b98f75f9c3225869bcefc32bb097352d795daf9c41f6bc"
+    },
+    "dev": {
+      "rows": 1389,
+      "positives": 146,
+      "real": 1178,
+      "synthetic": 211,
+      "by_source": {
+        "agy-gen-fraud-v1": 61,
+        "agy-gen-hardening-v2": 89,
+        "agy-gen-legit-v1": 61,
+        "ealvaradob_phishing-dataset_texts": 26,
+        "ucI_sms_spam": 838,
+        "india_spam_sms": 314
+      },
+      "sha256": "bb70ef80473ad2040e9fd57f36c531ea097eed50b1709facfd2dc728f802b1d0"
+    },
+    "calibration": {
+      "rows": 1346,
+      "positives": 189,
+      "real": 1142,
+      "synthetic": 204,
+      "by_source": {
+        "agy-gen-fraud-v1": 62,
+        "agy-gen-hardening-v2": 86,
+        "agy-gen-legit-v1": 56,
+        "ealvaradob_phishing-dataset_texts": 33,
+        "ucI_sms_spam": 783,
+        "india_spam_sms": 326
+      },
+      "sha256": "2b072ed9e08ad411f07a78ab2205712cab8bf4164a74136658f8e55ca45f536d"
+    }
+  },
+  "excluded_by_name": [
+    "holdout",
+    "test.jsonl",
+    "mendeley",
+    "smishing-dataset-imc25",
+    "reportsmishing"
+  ],
+  "note": "development data only; never evaluated as a promotion decision; v1 test split and v2 holdout never read"
+}

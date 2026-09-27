@@ -1,0 +1,9 @@
+# v4 development dataset: leakage report
+Template families: 8412. No family spans TRAIN/DEV/CALIBRATION (grouped split, seed 20260927).
+Rows carried over from v3 train+validation (already dev, never spent): 4629.
+New real-world rows added from public/licensed corpora, previously unused by v3: 4448.
+
+## Split sizes
+- **train**: 6342 rows, 754 fraud/malicious, real=5347 synthetic=995, sha256=59807247a7a3b4ba...
+- **dev**: 1389 rows, 146 fraud/malicious, real=1178 synthetic=211, sha256=bb70ef80473ad204...
+- **calibration**: 1346 rows, 189 fraud/malicious, real=1142 synthetic=204, sha256=2b072ed9e08ad411...

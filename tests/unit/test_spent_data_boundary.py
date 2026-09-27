@@ -20,6 +20,10 @@ NEVER_READS_CONTENT = {
     "fusion_oof_predictions.py": "refuses sealed paths",
     "build_public_tree.py": "publication policy: names excluded paths, reads only CSV headers",
     "sync_public_repo.py": "mirrors the already-filtered publication tree",
+    "v4_dataset_build.py": "load() refuses any path naming test.jsonl/holdout/mendeley/smishing-dataset-imc25 before opening it; "
+                           "ALLOWED_INPUTS is a fixed whitelist of non-spent dev/public files",
+    "evaluate_holdout_v4.py": "prepared but not runnable: refuses because no v4 holdout path exists, and refuses without an "
+                              "explicit approval flag not present in this repo",
 }
 
 
