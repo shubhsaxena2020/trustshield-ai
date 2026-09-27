@@ -27,6 +27,7 @@ DATA = ROOT / "datasets" / "processed" / "trustshield-text-v4-dev"
 ALLOWED = {"train.jsonl", "dev.jsonl", "calibration.jsonl"}
 POSITIVE = "malicious_or_fraudulent"
 SEED = 20260927
+MIN_LOSO_POSITIVES = 20  # a held-out slice with fewer positives cannot produce a statistically meaningful recall estimate
 
 
 def load(name: str) -> list[dict]:
@@ -119,21 +120,32 @@ def main() -> int:
         report["candidates"][name] = entry
         print(f"{name}: dev F1={entry['all']['f1']} real F1={entry['real']['f1']} train={train_s}s infer={infer_ms}ms/item")
 
-    # leave-one-source-out: does the strongest candidate learn fraud semantics or dataset style?
+    # Leave-one-source-out: does the strongest candidate learn fraud semantics or dataset style? A source's recall here is
+    # only reported when its held-out slice has enough POSITIVE examples to be statistically meaningful (>= MIN_LOSO_POSITIVES);
+    # gating on total row count alone (an earlier version of this script did that) let a 1-positive slice produce a
+    # dramatic-looking "0.00 recall" that was really a single coin-flip — see docs/V4_MODEL_CARD.md's correction.
     losbo = {}
     sources = sorted({r.get("source_name", "unknown") for r in train + dev})
-    best = build_best = CANDIDATES["word_char_svc_calibrated"]
+    build_best = CANDIDATES["word_char_svc_calibrated"]
     for held_out in sources:
         tr_idx = [i for i, r in enumerate(train) if r.get("source_name") != held_out]
         te_idx = [i for i, r in enumerate(dev) if r.get("source_name") == held_out]
-        if len(te_idx) < 15 or len(tr_idx) < 50:
+        n_pos = int(yd[te_idx].sum()) if te_idx else 0
+        if len(tr_idx) < 50 or len(te_idx) < 15:
             continue
-        m = build_best().fit([xt[i] for i in tr_idx], yt[tr_idx])
-        yte = yd[te_idx]
-        xte = [xd[i] for i in te_idx]
-        pred = (m.predict_proba(xte)[:, 1] >= 0.5).astype(int) if hasattr(m, "predict_proba") else (m.decision_function(xte) > 0).astype(int)
-        losbo[held_out] = score_metrics(yte, pred, None)
+        entry = {"n": len(te_idx), "n_positives": n_pos, "n_negatives": len(te_idx) - n_pos}
+        if n_pos < MIN_LOSO_POSITIVES:
+            entry["recall_reportable"] = False
+            entry["reason"] = f"only {n_pos} positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+        else:
+            m = build_best().fit([xt[i] for i in tr_idx], yt[tr_idx])
+            xte = [xd[i] for i in te_idx]
+            pred = (m.predict_proba(xte)[:, 1] >= 0.5).astype(int) if hasattr(m, "predict_proba") else (m.decision_function(xte) > 0).astype(int)
+            entry.update(score_metrics(yd[te_idx], pred, None))
+            entry["recall_reportable"] = True
+        losbo[held_out] = entry
     report["leave_one_source_out_word_char_svc_calibrated"] = losbo
+    report["leave_one_source_out_min_positives_for_reportable_recall"] = MIN_LOSO_POSITIVES
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

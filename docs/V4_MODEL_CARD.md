@@ -25,21 +25,32 @@ normalized template family, so no near-duplicate template spans splits.
 
 Full per-source, per-category, real/synthetic and calibration-split numbers are in `artifacts/v4_dev/v2_results.json`.
 
-## Known limitation — leave-one-source-out (the most important finding of this pass)
-Retraining with one source fully excluded and testing only on that excluded source's dev rows:
+## Known limitation — leave-one-source-out (corrected; see the methodology note below)
 
-| Held-out source | Recall | Specificity |
-|---|---|---|
-| india_spam_sms | **0.00** | 0.927 |
-| ucI_sms_spam | 0.72 | 0.970 |
-| ealvaradob_phishing-dataset | 0.60 | 1.00 |
-| agy-gen-hardening-v2 (synthetic) | 0.875 | 0.860 |
+**Correction:** an earlier version of this card reported "recall collapses to 0.00 on india_spam_sms" as the headline finding.
+That number was real but statistically meaningless: india_spam_sms's held-out dev slice contains exactly **one** fraud example
+(the source is 2069 legitimate / 26 fraud overall), so "0.00 recall" was a single coin-flip, not evidence of a pattern.
+`scripts/v4_benchmark_v2.py` now gates LOSO recall reporting on a minimum of 20 positive examples in the held-out slice and
+marks anything below that `recall_reportable: false` instead of printing a number.
 
-**This candidate has not demonstrated source-robust fraud-semantic learning.** Recall collapsing to zero on india_spam_sms when
-that source is withheld from training strongly suggests the model is partly learning that source's vocabulary/style rather than
-a source-independent fraud signal. Per `V4_MODEL_SELECTION_POLICY.md`, a candidate with this profile is disqualified from being
-treated as promotion-ready, regardless of its combined dev F1 of 0.90. **Recommendation: do not consider this candidate for
-production promotion without materially more diverse fraud sources and a repeat of this exact leave-one-source-out check.**
+Retraining with one source fully excluded, recall reported only where the held-out slice has >= 20 fraud examples:
+
+| Held-out source | n positives | Recall | Specificity | Reportable |
+|---|---|---|---|---|
+| ucI_sms_spam | 47 | **0.72** | 0.97 | yes |
+| agy-gen-hardening-v2 (synthetic) | 32 | 0.875 | 0.86 | yes |
+| agy-gen-fraud-v1 (synthetic) | 61 | 0.80 | — (all-positive slice) | yes |
+| india_spam_sms | 1 | not reportable | — | **no — too few positives** |
+| ealvaradob_phishing-dataset | 5 | not reportable | — | **no — too few positives** |
+
+**The genuine, statistically meaningful finding is ucI_sms_spam: recall 0.72 when that source is withheld from training**,
+against ~0.85-0.93 recall when it is included. That is real evidence of imperfect — not catastrophic, but material — reliance
+on that source's vocabulary/style. Per `V4_MODEL_SELECTION_POLICY.md`, this still disqualifies the candidate from being treated
+as promotion-ready: it has not yet demonstrated source-robust fraud-semantic learning on the one source large enough to test it
+against. **Recommendation: do not consider this candidate for production promotion, and do not build a final sealed holdout,
+until materially more independent sources exist and this exact check can be repeated on each of them with an adequate sample
+size.** Every current fraud source except `ucI_sms_spam` and the two synthetic generators is too small to support a LOSO
+recall estimate at all — that is itself the strongest argument for new sources over more rows from existing ones.
 
 ## Not run this pass (documented, not fabricated)
 - MiniLM/embedding and compact-transformer candidates (sentence-transformers/torch not installed in this environment).

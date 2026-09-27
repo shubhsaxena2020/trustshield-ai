@@ -38,3 +38,12 @@ def test_v4_holdout_evaluation_refuses_to_run():
     import subprocess, sys
     r = subprocess.run([sys.executable, "scripts/evaluate_holdout_v4.py", "--model", "x.joblib"], capture_output=True, text=True)
     assert r.returncode == 3 and "REFUSED" in r.stderr
+
+
+def test_loso_gates_recall_on_minimum_positive_count():
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("v4_benchmark_v2", Path(__file__).resolve().parents[2] / "scripts" / "v4_benchmark_v2.py")
+    v4b2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(v4b2)
+    assert v4b2.MIN_LOSO_POSITIVES >= 20  # a 1-positive slice must never produce a reported "0.00 recall"
