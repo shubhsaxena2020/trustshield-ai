@@ -25,6 +25,7 @@ export function Chat() {
   const [draft, setDraft] = useState("");
   const [attached, setAttached] = useState<{ file: File; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [slowStart, setSlowStart] = useState(false); // cold-start feedback: only shown after a delay, never technical details
   const [notice, setNotice] = useState("");
   const [dragging, setDragging] = useState(false);
   const [apiUp, setApiUp] = useState<boolean | null>(null);
@@ -84,8 +85,10 @@ export function Chat() {
   async function send(text: string, attachment: File | null, context: { analysis: ChatAnalysis; signature: string } | null) {
     setBusy(true);
     setNotice("");
+    setSlowStart(false);
     const controller = new AbortController();
     abortRef.current = controller;
+    const slowTimer = setTimeout(() => setSlowStart(true), 4000); // Vercel cold start can take a few seconds
     try {
       let res: Response;
       if (attachment) {
@@ -129,8 +132,10 @@ export function Chat() {
         } }]);
       }
     } finally {
+      clearTimeout(slowTimer);
       abortRef.current = null;
       setBusy(false);
+      setSlowStart(false);
     }
   }
 
@@ -261,7 +266,7 @@ export function Chat() {
           ))}
           {busy && (
             <li role="status" className="text-sm text-slate-600 dark:text-slate-400">
-              Analysing…{" "}
+              {slowStart ? "Starting TrustShield's analysis engine… this can take a few extra seconds." : "Analysing…"}{" "}
               <button type="button" onClick={() => abortRef.current?.abort()} className="font-medium underline">Cancel</button>
             </li>
           )}
