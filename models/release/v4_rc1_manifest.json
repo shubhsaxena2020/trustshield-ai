@@ -1,0 +1,84 @@
+{
+  "model_name": "trustshield_text_v4_rc1",
+  "status": "release_candidate_not_default_not_deployed",
+  "artifact_filename": "trustshield_text_v4_rc1.joblib",
+  "artifact_sha256": "63427ddb5710b3b57dedf8c4085656787119fc5262d9c58ce08476fbe9319da0",
+  "architecture": "word(1,2)+char_wb(3,5) TF-IDF FeatureUnion -> LinearSVC, sigmoid-calibrated (CalibratedClassifierCV cv=5)",
+  "threshold_candidate": 0.5,
+  "threshold_note": "NOT the production v3 threshold (0.16, untouched)",
+  "python_version": "3.13.14 (tags/v3.13.14:fd17997, Jun 10 2026, 13:03:48) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "sklearn_version": "1.9.1",
+  "source_commit": "f880a61bed1036a126816dadeb5a7a5003ad07e8",
+  "training_seed": 20260927,
+  "created_at": "2026-09-27T06:51:33.801697+00:00",
+  "dataset_manifest_sha256": "3c16813936d06566841d33fb469cd4a728dd38c0f30600eccd90dffacffb6fd2",
+  "dataset_provenance": {
+    "v4_dev_manifest": {
+      "seed": 20260927,
+      "v3_dev_carryover_rows": 4629,
+      "new_public_rows_added": 4448,
+      "total_rows": 9077,
+      "template_groups": 8412,
+      "splits": {
+        "train": {
+          "rows": 6342,
+          "positives": 754,
+          "real": 5347,
+          "synthetic": 995,
+          "by_source": {
+            "agy-gen-fraud-v1": 277,
+            "agy-gen-hardening-v2": 437,
+            "agy-gen-legit-v1": 281,
+            "ealvaradob_phishing-dataset_texts": 153,
+            "ucI_sms_spam": 3766,
+            "india_spam_sms": 1428
+          },
+          "sha256": "59807247a7a3b4ba29b98f75f9c3225869bcefc32bb097352d795daf9c41f6bc"
+        },
+        "dev": {
+          "rows": 1389,
+          "positives": 146,
+          "real": 1178,
+          "synthetic": 211,
+          "by_source": {
+            "agy-gen-fraud-v1": 61,
+            "agy-gen-hardening-v2": 89,
+            "agy-gen-legit-v1": 61,
+            "ealvaradob_phishing-dataset_texts": 26,
+            "ucI_sms_spam": 838,
+            "india_spam_sms": 314
+          },
+          "sha256": "bb70ef80473ad2040e9fd57f36c531ea097eed50b1709facfd2dc728f802b1d0"
+        },
+        "calibration": {
+          "rows": 1346,
+          "positives": 189,
+          "real": 1142,
+          "synthetic": 204,
+          "by_source": {
+            "agy-gen-fraud-v1": 62,
+            "agy-gen-hardening-v2": 86,
+            "agy-gen-legit-v1": 56,
+            "ealvaradob_phishing-dataset_texts": 33,
+            "ucI_sms_spam": 783,
+            "india_spam_sms": 326
+          },
+          "sha256": "2b072ed9e08ad411f07a78ab2205712cab8bf4164a74136658f8e55ca45f536d"
+        }
+      },
+      "excluded_by_name": [
+        "holdout",
+        "test.jsonl",
+        "mendeley",
+        "smishing-dataset-imc25",
+        "reportsmishing"
+      ],
+      "note": "development data only; never evaluated as a promotion decision; v1 test split and v2 holdout never read"
+    },
+    "policy": "docs/V4_MODEL_SELECTION_POLICY.md"
+  },
+  "development_metrics_source": "artifacts/v4_dev/v2_results.json (dev split, this exact architecture)",
+  "final_holdout_status": "NOT EVALUATED \u2014 no v4 sealed holdout exists yet (docs/V4_FINAL_HOLDOUT_PROTOCOL.md)",
+  "known_limitation": "leave-one-source-out recall collapses for india_spam_sms (0.0) and drops materially for ucI_sms_spam (0.72) \u2014 see docs/V4_MODEL_CARD.md; this candidate has not demonstrated source-robust fraud-semantic learning and should not be treated as a promotion-ready model."
+}
