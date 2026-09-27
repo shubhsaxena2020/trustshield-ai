@@ -22,10 +22,16 @@ Not applied (judgement, low value tonight): drag-flicker refinement, textarea-on
 ## Verification after the fixes
 Backend 436 tests green; chat E2E 25/25; old analyzer E2E 8/8; typecheck/lint/build clean.
 
-## Post-release hardening item (deferred at the production gate)
+## Post-release hardening item (deferred at the production gate, now implemented on `feature/trustshield-tech-expo-rc`)
 
-**Context-key version field.** `services/chat/signing.py` signs with a single active key (`TRUSTSHIELD_CONTEXT_SECRET`, falling back to a random
-per-process key). There is no key-id embedded in the signature, so rotating the secret invalidates every context in flight at once (safe —
-callers fall back to a fresh analysis — but not graceful) and there is no way to accept both an old and new key during a rotation window.
-Deferred rather than added right before promotion, to avoid changing the signature format on the same day it first ships. First follow-up:
-add a short `kid` prefix to the signed payload and accept the current key plus one previous key during rotation.
+**Context-key version field — done.** `services/chat/signing.py` now signs `"{version}:{hmac_hex}"`. Signing always uses the current key
+(`TRUSTSHIELD_CONTEXT_KEY_VERSION` / `TRUSTSHIELD_CONTEXT_SECRET`); verification also accepts exactly one configured previous key
+(`TRUSTSHIELD_CONTEXT_PREVIOUS_KEY_VERSION` / `TRUSTSHIELD_CONTEXT_PREVIOUS_SECRET`), so rotating the secret no longer invalidates every
+context already in a browser at the moment of rotation. There is no unbounded key ring — only current and previous — and removing the
+previous-key env vars retires the old key. 15 tests in `tests/unit/test_context_signing.py` cover signing/verifying with the current key,
+verifying with the previous key, the previous key never signing new context, unknown-key rejection, tampered-version rejection,
+tampered-result rejection, cross-instance (no shared secret) rejection, malformed signatures, and old-key retirement.
+**Not yet done in production:** the currently deployed production secret is unversioned (implicit version tag is the per-process fallback
+scheme's predecessor format — production has not been touched by this branch). Rotating it there still needs the operator to set
+`TRUSTSHIELD_CONTEXT_KEY_VERSION=2` alongside a new `TRUSTSHIELD_CONTEXT_SECRET`, and to keep the old secret as
+`TRUSTSHIELD_CONTEXT_PREVIOUS_SECRET`/`_PREVIOUS_KEY_VERSION` for one rotation cycle. No production env var was changed by this work.
