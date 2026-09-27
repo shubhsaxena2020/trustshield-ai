@@ -17,13 +17,15 @@ spec.loader.exec_module(v4b)
     "datasets/raw/reportsmishing-Smishing-Dataset-IMC25.jsonl",
 ])
 def test_refuses_spent_and_v2_reserved_paths(path):
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit) as exc:
         v4b.load(ROOT / path)
+    assert exc.value.code == 3  # matches the module docstring's documented exit status
 
 
-def test_allowed_inputs_are_exactly_the_dev_and_public_files():
+def test_allowed_inputs_are_exactly_the_dev_public_and_new_independent_files():
     names = {p.name for p in v4b.ALLOWED_INPUTS}
-    assert names == {"train.jsonl", "validation.jsonl", "india_spam_sms.jsonl", "ucI_sms_spam.jsonl"}
+    assert names == {"train.jsonl", "validation.jsonl", "india_spam_sms.jsonl", "ucI_sms_spam.jsonl", "all.jsonl"}
+    assert any("difraud_sms" in str(p) for p in v4b.ALLOWED_INPUTS)
 
 
 def test_template_key_groups_otp_and_amount_variants():
@@ -52,3 +54,10 @@ def test_built_dataset_has_no_group_spanning_splits(tmp_path):
     assert not (families_by_split["train"] & families_by_split["dev"])
     assert not (families_by_split["train"] & families_by_split["calibration"])
     assert not (families_by_split["dev"] & families_by_split["calibration"])
+
+
+def test_template_key_collapses_punctuation_variants():
+    # Punctuation-only variants collapse (the F5 fix). A separator-WORD difference ("is" vs ":") is a known remaining gap,
+    # documented in docs/V4_SOURCE_SEARCH_FINDINGS.md -- this is a normalization rule, not an exhaustive similarity check.
+    assert v4b.template_key("Urgent! Call now.") == v4b.template_key("Urgent call now")
+    assert v4b.template_key("Your OTP: 987654") == v4b.template_key("Your OTP 987654")

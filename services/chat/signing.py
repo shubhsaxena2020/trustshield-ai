@@ -33,16 +33,21 @@ _MAX_VERSION_LEN = 32
 _MAX_SIGNATURE_LEN = 128
 
 
+def _clean_version(raw: str) -> str:
+    """A version tag can never itself contain the "version:mac" separator or exceed the length checked in verify()."""
+    return raw.strip().replace(":", "")[:_MAX_VERSION_LEN]
+
+
 def _current() -> tuple[str, bytes]:
     secret = os.environ.get("TRUSTSHIELD_CONTEXT_SECRET", "")
     if not secret:
         return _PROCESS_VERSION, _PROCESS_KEY
-    version = os.environ.get("TRUSTSHIELD_CONTEXT_KEY_VERSION", "1").strip()
+    version = _clean_version(os.environ.get("TRUSTSHIELD_CONTEXT_KEY_VERSION", "1")) or "1"
     return version, secret.encode()
 
 
 def _previous() -> tuple[str, bytes] | None:
-    version = os.environ.get("TRUSTSHIELD_CONTEXT_PREVIOUS_KEY_VERSION", "").strip()
+    version = _clean_version(os.environ.get("TRUSTSHIELD_CONTEXT_PREVIOUS_KEY_VERSION", ""))
     secret = os.environ.get("TRUSTSHIELD_CONTEXT_PREVIOUS_SECRET", "")
     if not version or not secret:
         return None
@@ -59,10 +64,24 @@ def sign(analysis: ChatAnalysis) -> str:
     return f"{version}:{_mac(key, payload)}"
 
 
+_LEGACY_MAC_LEN = 64  # sha256 hex digest length; the pre-rotation format was a bare MAC with no "version:" prefix
+
+
 def verify(analysis: ChatAnalysis, signature: str) -> bool:
-    """Accepts the current key, or the one configured previous key. Rejects malformed, empty, unknown-version, or tampered input."""
-    if not signature or len(signature) > _MAX_SIGNATURE_LEN or ":" not in signature:
+    """Accepts the current key, or the one configured previous key. Rejects malformed, empty, unknown-version, or tampered input.
+
+    Also accepts the pre-rotation bare-MAC format (no "version:" prefix) against the CURRENT key only, so a rollout of this
+    module does not silently invalidate every context a browser already holds from before rotation existed. A bare-format
+    signature is never produced by `sign()` — only the versioned format is — so this is read-compatibility only, not a second
+    signing scheme.
+    """
+    if not signature or len(signature) > _MAX_SIGNATURE_LEN:
         return False
+    if ":" not in signature:
+        if len(signature) != _LEGACY_MAC_LEN or not all(c in "0123456789abcdef" for c in signature.lower()):
+            return False
+        _, current_key = _current()
+        return hmac.compare_digest(_mac(current_key, analysis.model_dump_json().encode()), signature)
     version, _, mac = signature.partition(":")
     if not version or not mac or len(version) > _MAX_VERSION_LEN:
         return False

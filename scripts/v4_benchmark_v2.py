@@ -1,10 +1,15 @@
 """v4 candidate benchmark on the NEW v4 development splits (train/dev/calibration) — DEVELOPMENT DATA ONLY.
 
 Reads only datasets/processed/trustshield-text-v4-dev/{train,dev,calibration}.jsonl (built by v4_dataset_build.py, itself
-restricted to non-spent, non-v2-reserved sources). Never reads v1's test split or the v2 holdout. Fits candidates on train,
-compares architectures on dev, calibrates the decision threshold on calibration, and reports per-source, per-category,
-real-vs-synthetic and leave-one-source-out slices. This is a baseline reproduction plus a small, disciplined set of candidates —
-not a hyperparameter search — per docs/V4_MODEL_SELECTION_POLICY.md. It selects nothing for production; see that policy.
+restricted to non-spent, non-v2-reserved sources). Never reads v1's test split or the v2 holdout. Fits every candidate on
+train, selects a decision threshold on calibration (pre-registered objective, not picked after seeing dev), reports on dev
+(overall, real/synthetic, per-source, per-category, with Wilson confidence intervals and explicit reportability gating), and
+runs leave-one-source-out (LOSO) for EVERY candidate, not just one. This is a baseline reproduction plus a small, disciplined
+candidate set — not a hyperparameter search — per docs/V4_MODEL_SELECTION_POLICY.md. It selects nothing for production.
+
+Independently reviewed (docs/CONVERSATIONAL_REVIEW.md-style second pass); the review's findings F1-F4 are addressed by this
+version: every reported recall/specificity now carries a reportability gate and a Wilson interval, not just LOSO's; the
+calibration split is used for an actual pre-registered threshold search; LOSO runs for all four candidates.
 
 Usage: python scripts/v4_benchmark_v2.py [--out artifacts/v4_dev/v2_results.json]
 """
@@ -12,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import time
 from pathlib import Path
 
@@ -27,7 +33,14 @@ DATA = ROOT / "datasets" / "processed" / "trustshield-text-v4-dev"
 ALLOWED = {"train.jsonl", "dev.jsonl", "calibration.jsonl"}
 POSITIVE = "malicious_or_fraudulent"
 SEED = 20260927
-MIN_LOSO_POSITIVES = 20  # a held-out slice with fewer positives cannot produce a statistically meaningful recall estimate
+# A recall/specificity point estimate is reported only when its class has at least this many examples in the slice; otherwise
+# it is a coin-flip dressed up as a number (the exact bug this constant was introduced to prevent — see docs/V4_MODEL_CARD.md).
+MIN_LOSO_POSITIVES = 20
+MIN_COUNT_FOR_RATE = 20
+# Pre-registered calibration objective (written before any candidate's calibration-split numbers were looked at): the highest
+# recall among thresholds whose calibration-split specificity is >= this floor. This is the ONE objective used; it is not
+# adjusted after seeing dev or LOSO results.
+MIN_CALIBRATION_SPECIFICITY = 0.90
 
 
 def load(name: str) -> list[dict]:
@@ -57,16 +70,37 @@ CANDIDATES = {
 }
 
 
+def wilson_interval(k: int, n: int, z: float = 1.96) -> tuple[float, float] | None:
+    """95% Wilson score interval for a binomial rate k/n. None when n is 0 (undefined)."""
+    if n == 0:
+        return None
+    p = k / n
+    denom = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / denom
+    half = (z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / denom
+    return (round(max(0.0, center - half), 4), round(min(1.0, center + half), 4))
+
+
 def score_metrics(y: np.ndarray, pred: np.ndarray, score: np.ndarray | None) -> dict:
+    """Every rate (recall, specificity, precision) carries n, a Wilson CI, and a `*_reportable` flag gated on class size —
+    a point estimate from under MIN_COUNT_FOR_RATE examples of the relevant class is a coin-flip, not a finding."""
     tp = int(((y == 1) & (pred == 1)).sum()); fn = int(((y == 1) & (pred == 0)).sum())
     tn = int(((y == 0) & (pred == 0)).sum()); fp = int(((y == 0) & (pred == 1)).sum())
-    rec = tp / (tp + fn) if tp + fn else None
-    spec = tn / (tn + fp) if tn + fp else None
-    prec = tp / (tp + fp) if tp + fp else None
-    f1 = 2 * prec * rec / (prec + rec) if prec and rec else None
+    n_pos, n_neg = tp + fn, tn + fp
     r = lambda v: None if v is None else round(v, 4)  # noqa: E731
-    out = {"n": int(len(y)), "positives": int(y.sum()), "tp": tp, "fn": fn, "tn": tn, "fp": fp,
-           "recall": r(rec), "specificity": r(spec), "precision": r(prec), "f1": r(f1)}
+
+    def rate(k: int, n: int) -> dict:
+        return {"value": r(k / n) if n else None, "n": n, "ci95": wilson_interval(k, n) if n else None,
+                "reportable": n >= MIN_COUNT_FOR_RATE}
+
+    recall, specificity = rate(tp, n_pos), rate(tn, n_neg)
+    precision_n = tp + fp
+    precision = {"value": r(tp / precision_n) if precision_n else None, "n": precision_n,
+                 "ci95": wilson_interval(tp, precision_n) if precision_n else None, "reportable": precision_n >= MIN_COUNT_FOR_RATE}
+    f1 = (2 * precision["value"] * recall["value"] / (precision["value"] + recall["value"])
+          if precision["value"] and recall["value"] else None)
+    out = {"n": int(len(y)), "positives": n_pos, "tp": tp, "fn": fn, "tn": tn, "fp": fp,
+           "recall": recall, "specificity": specificity, "precision": precision, "f1": r(f1)}
     if score is not None and len(set(y.tolist())) == 2:
         out["roc_auc"] = r(float(roc_auc_score(y, score)))
         out["pr_auc"] = r(float(average_precision_score(y, score)))
@@ -80,6 +114,24 @@ def by_slice(rows: list[dict], y: np.ndarray, pred: np.ndarray, score: np.ndarra
     return {name: score_metrics(y[idx], pred[idx], score[idx]) for name, idx in slices.items() if len(idx) >= 15}
 
 
+def select_threshold(cal_score: np.ndarray, yc: np.ndarray) -> tuple[float, dict]:
+    """The ONE pre-registered calibration objective: highest-recall threshold whose calibration-split specificity clears
+    MIN_CALIBRATION_SPECIFICITY. Falls back to 0.5 (documented, not silently) if no threshold on the grid clears the floor."""
+    best_t, best_recall, best_metrics = 0.5, -1.0, None
+    for t in np.linspace(0.05, 0.95, 19):
+        pred = (cal_score >= t).astype(int)
+        m = score_metrics(yc, pred, None)
+        spec = m["specificity"]["value"]
+        rec = m["recall"]["value"]
+        if spec is not None and rec is not None and spec >= MIN_CALIBRATION_SPECIFICITY and rec > best_recall:
+            best_t, best_recall, best_metrics = float(t), rec, m
+    if best_metrics is None:
+        pred = (cal_score >= 0.5).astype(int)
+        return 0.5, {**score_metrics(yc, pred, None), "objective_met": False,
+                    "note": f"no threshold reached calibration specificity >= {MIN_CALIBRATION_SPECIFICITY}; fixed 0.5 used"}
+    return best_t, {**best_metrics, "objective_met": True}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "artifacts" / "v4_dev" / "v2_results.json"))
@@ -90,22 +142,34 @@ def main() -> int:
     xc, yc = [r["text"] for r in calib], np.array([r["binary_label"] == POSITIVE for r in calib], dtype=int)
     synth_d = np.array([bool(r.get("synthetic")) for r in dev])
 
-    report: dict = {"protocol": "fit on train, compare on dev, calibrate threshold on calibration; development data only, no holdout read",
-                    "sizes": {"train": len(train), "dev": len(dev), "calibration": len(calib)}, "candidates": {}}
+    report: dict = {
+        "protocol": "fit on train; select ONE threshold per calibrated candidate on calibration (pre-registered objective, "
+                    "not chosen after seeing dev/LOSO); report dev with reportability-gated rates; run LOSO for every "
+                    "candidate. Development data only, v1 test split and v2 holdout never read.",
+        "calibration_objective": f"max recall subject to specificity >= {MIN_CALIBRATION_SPECIFICITY} on the calibration split",
+        "min_count_for_reportable_rate": MIN_COUNT_FOR_RATE,
+        "sizes": {"train": len(train), "dev": len(dev), "calibration": len(calib)}, "candidates": {},
+    }
     for name, build in CANDIDATES.items():
         t0 = time.perf_counter()
         model = build().fit(xt, yt)
         train_s = round(time.perf_counter() - t0, 3)
+        is_calibrated = hasattr(model, "predict_proba")
         t0 = time.perf_counter()
-        if hasattr(model, "predict_proba"):
+        if is_calibrated:
             score = model.predict_proba(xd)[:, 1]
+            cal_score = model.predict_proba(xc)[:, 1]
+            threshold, threshold_report = select_threshold(cal_score, yc)
+            pred = (score >= threshold).astype(int)
         else:
             raw = model.decision_function(xd)
-            score = 1 / (1 + np.exp(-raw))  # for slicing/AUC only; the model's own decision rule is margin > 0, used for `pred`
+            score = 1 / (1 + np.exp(-raw))  # for AUC/slicing only; the decision rule below is the SVC's own margin, not this
+            pred = (model.decision_function(xd) > 0).astype(int)
+            threshold, threshold_report = None, {"note": "not a probability model; decision rule is the SVC margin (0), no calibration search"}
         infer_ms = round((time.perf_counter() - t0) / max(len(xd), 1) * 1000, 3)
-        pred = (model.decision_function(xd) > 0).astype(int) if hasattr(model, "decision_function") else (score >= 0.5).astype(int)
 
         entry = {
+            "threshold_used": threshold, "threshold_selection": threshold_report,
             "all": score_metrics(yd, pred, score),
             "real": score_metrics(yd[~synth_d], pred[~synth_d], score[~synth_d]),
             "synthetic": score_metrics(yd[synth_d], pred[synth_d], score[synth_d]),
@@ -113,38 +177,37 @@ def main() -> int:
             "by_category": by_slice(dev, yd, pred, score, lambda r: r.get("category_label") or "none"),
             "train_seconds": train_s, "inference_ms_per_item": infer_ms,
         }
-        if hasattr(model, "predict_proba"):
-            cal_score = model.predict_proba(xc)[:, 1]
-            cal_pred = (cal_score >= 0.5).astype(int)
-            entry["calibration_at_0.5"] = score_metrics(yc, cal_pred, cal_score)
         report["candidates"][name] = entry
-        print(f"{name}: dev F1={entry['all']['f1']} real F1={entry['real']['f1']} train={train_s}s infer={infer_ms}ms/item")
+        rec = entry["all"]["recall"]
+        print(f"{name}: dev F1={entry['all']['f1']} recall={rec['value']}(n={rec['n']},reportable={rec['reportable']}) "
+              f"train={train_s}s infer={infer_ms}ms/item")
 
-    # Leave-one-source-out: does the strongest candidate learn fraud semantics or dataset style? A source's recall here is
-    # only reported when its held-out slice has enough POSITIVE examples to be statistically meaningful (>= MIN_LOSO_POSITIVES);
-    # gating on total row count alone (an earlier version of this script did that) let a 1-positive slice produce a
-    # dramatic-looking "0.00 recall" that was really a single coin-flip — see docs/V4_MODEL_CARD.md's correction.
-    losbo = {}
+    # Leave-one-source-out for EVERY candidate: does each learn fraud semantics or dataset style? A source's LOSO recall is
+    # only reported when its held-out slice has >= MIN_LOSO_POSITIVES positives (see score_metrics' own gating too).
     sources = sorted({r.get("source_name", "unknown") for r in train + dev})
-    build_best = CANDIDATES["word_char_svc_calibrated"]
-    for held_out in sources:
-        tr_idx = [i for i, r in enumerate(train) if r.get("source_name") != held_out]
-        te_idx = [i for i, r in enumerate(dev) if r.get("source_name") == held_out]
-        n_pos = int(yd[te_idx].sum()) if te_idx else 0
-        if len(tr_idx) < 50 or len(te_idx) < 15:
-            continue
-        entry = {"n": len(te_idx), "n_positives": n_pos, "n_negatives": len(te_idx) - n_pos}
-        if n_pos < MIN_LOSO_POSITIVES:
-            entry["recall_reportable"] = False
-            entry["reason"] = f"only {n_pos} positive example(s) in this held-out slice; too few for a meaningful recall estimate"
-        else:
-            m = build_best().fit([xt[i] for i in tr_idx], yt[tr_idx])
-            xte = [xd[i] for i in te_idx]
-            pred = (m.predict_proba(xte)[:, 1] >= 0.5).astype(int) if hasattr(m, "predict_proba") else (m.decision_function(xte) > 0).astype(int)
-            entry.update(score_metrics(yd[te_idx], pred, None))
-            entry["recall_reportable"] = True
-        losbo[held_out] = entry
-    report["leave_one_source_out_word_char_svc_calibrated"] = losbo
+    report["leave_one_source_out"] = {}
+    for cand_name, build in CANDIDATES.items():
+        losbo: dict[str, dict] = {}
+        for held_out in sources:
+            tr_idx = [i for i, r in enumerate(train) if r.get("source_name") != held_out]
+            te_idx = [i for i, r in enumerate(dev) if r.get("source_name") == held_out]
+            n_pos = int(yd[te_idx].sum()) if te_idx else 0
+            if len(tr_idx) < 50 or len(te_idx) < 15:
+                continue
+            entry = {"n": len(te_idx), "n_positives": n_pos, "n_negatives": len(te_idx) - n_pos}
+            if n_pos < MIN_LOSO_POSITIVES:
+                entry["recall_reportable"] = False
+                entry["reason"] = f"only {n_pos} positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+            else:
+                m = build().fit([xt[i] for i in tr_idx], yt[tr_idx])
+                xte = [xd[i] for i in te_idx]
+                pred = (m.predict_proba(xte)[:, 1] >= 0.5).astype(int) if hasattr(m, "predict_proba") else (m.decision_function(xte) > 0).astype(int)
+                entry.update(score_metrics(yd[te_idx], pred, None))
+                entry["recall_reportable"] = True
+            losbo[held_out] = entry
+        report["leave_one_source_out"][cand_name] = losbo
+        reportable = {k: v["recall"]["value"] for k, v in losbo.items() if v.get("recall_reportable")}
+        print(f"LOSO {cand_name}: {reportable}")
     report["leave_one_source_out_min_positives_for_reportable_recall"] = MIN_LOSO_POSITIVES
 
     out = Path(args.out)

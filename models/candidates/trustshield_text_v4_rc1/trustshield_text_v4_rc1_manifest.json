@@ -1,6 +1,6 @@
 {
   "model_name": "trustshield_text_v4_rc1",
-  "status": "release_candidate_not_default_not_deployed",
+  "status": "NOT_READY_experimental_only_do_not_promote",
   "artifact_filename": "trustshield_text_v4_rc1.joblib",
   "artifact_sha256": "63427ddb5710b3b57dedf8c4085656787119fc5262d9c58ce08476fbe9319da0",
   "architecture": "word(1,2)+char_wb(3,5) TF-IDF FeatureUnion -> LinearSVC, sigmoid-calibrated (CalibratedClassifierCV cv=5)",
@@ -80,5 +80,6 @@
   },
   "development_metrics_source": "artifacts/v4_dev/v2_results.json (dev split, this exact architecture)",
   "final_holdout_status": "NOT EVALUATED \u2014 no v4 sealed holdout exists yet (docs/V4_FINAL_HOLDOUT_PROTOCOL.md)",
-  "known_limitation": "CORRECTED: earlier note wrongly framed india_spam_sms LOSO recall=0.00 as the headline finding; that slice has only 1 positive example and is not statistically meaningful. The genuine finding is ucI_sms_spam LOSO recall=0.72 (n=47 positives), a real but non-catastrophic source-reliance signal. See docs/V4_MODEL_CARD.md. This candidate is still not recommended for promotion consideration."
+  "known_limitation": "CORRECTED: earlier note wrongly framed india_spam_sms LOSO recall=0.00 as the headline finding; that slice has only 1 positive example and is not statistically meaningful. The genuine finding is ucI_sms_spam LOSO recall=0.72 (n=47 positives), a real but non-catastrophic source-reliance signal. See docs/V4_MODEL_CARD.md. This candidate is still not recommended for promotion consideration.",
+  "source_robustness_status": "FAILED gate: leave-one-source-out recall 0.60 on the one genuinely independent source (difraud_sms, n=124); see docs/V4_MODEL_CARD.md and docs/V4_SOURCE_SEARCH_FINDINGS.md"
 }

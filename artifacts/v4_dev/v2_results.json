@@ -1,148 +1,489 @@
 {
-  "protocol": "fit on train, compare on dev, calibrate threshold on calibration; development data only, no holdout read",
+  "protocol": "fit on train; select ONE threshold per calibrated candidate on calibration (pre-registered objective, not chosen after seeing dev/LOSO); report dev with reportability-gated rates; run LOSO for every candidate. Development data only, v1 test split and v2 holdout never read.",
+  "calibration_objective": "max recall subject to specificity >= 0.9 on the calibration split",
+  "min_count_for_reportable_rate": 20,
   "sizes": {
-    "train": 6342,
-    "dev": 1389,
-    "calibration": 1346
+    "train": 7010,
+    "dev": 1563,
+    "calibration": 1580
   },
   "candidates": {
     "word_tfidf_svc": {
+      "threshold_used": null,
+      "threshold_selection": {
+        "note": "not a probability model; decision rule is the SVC margin (0), no calibration search"
+      },
       "all": {
-        "n": 1389,
-        "positives": 146,
-        "tp": 129,
-        "fn": 17,
-        "tn": 1221,
-        "fp": 22,
-        "recall": 0.8836,
-        "specificity": 0.9823,
-        "precision": 0.8543,
-        "f1": 0.8687,
-        "roc_auc": 0.9914,
-        "pr_auc": 0.9509
+        "n": 1563,
+        "positives": 296,
+        "tp": 266,
+        "fn": 30,
+        "tn": 1236,
+        "fp": 31,
+        "recall": {
+          "value": 0.8986,
+          "n": 296,
+          "ci95": [
+            0.859,
+            0.9281
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9755,
+          "n": 1267,
+          "ci95": [
+            0.9655,
+            0.9827
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.8956,
+          "n": 297,
+          "ci95": [
+            0.8557,
+            0.9255
+          ],
+          "reportable": true
+        },
+        "f1": 0.8971,
+        "roc_auc": 0.9789,
+        "pr_auc": 0.9373
       },
       "real": {
-        "n": 1178,
-        "positives": 53,
-        "tp": 43,
-        "fn": 10,
-        "tn": 1111,
-        "fp": 14,
-        "recall": 0.8113,
-        "specificity": 0.9876,
-        "precision": 0.7544,
-        "f1": 0.7818,
-        "roc_auc": 0.9913,
-        "pr_auc": 0.9073
+        "n": 1367,
+        "positives": 195,
+        "tp": 168,
+        "fn": 27,
+        "tn": 1146,
+        "fp": 26,
+        "recall": {
+          "value": 0.8615,
+          "n": 195,
+          "ci95": [
+            0.806,
+            0.9031
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9778,
+          "n": 1172,
+          "ci95": [
+            0.9677,
+            0.9848
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.866,
+          "n": 194,
+          "ci95": [
+            0.8109,
+            0.9069
+          ],
+          "reportable": true
+        },
+        "f1": 0.8637,
+        "roc_auc": 0.9741,
+        "pr_auc": 0.9077
       },
       "synthetic": {
-        "n": 211,
-        "positives": 93,
-        "tp": 86,
-        "fn": 7,
-        "tn": 110,
-        "fp": 8,
-        "recall": 0.9247,
-        "specificity": 0.9322,
-        "precision": 0.9149,
-        "f1": 0.9198,
-        "roc_auc": 0.9776,
-        "pr_auc": 0.9774
+        "n": 196,
+        "positives": 101,
+        "tp": 98,
+        "fn": 3,
+        "tn": 90,
+        "fp": 5,
+        "recall": {
+          "value": 0.9703,
+          "n": 101,
+          "ci95": [
+            0.9163,
+            0.9898
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9474,
+          "n": 95,
+          "ci95": [
+            0.8826,
+            0.9773
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.9515,
+          "n": 103,
+          "ci95": [
+            0.8914,
+            0.9791
+          ],
+          "reportable": true
+        },
+        "f1": 0.9608,
+        "roc_auc": 0.9924,
+        "pr_auc": 0.9935
       },
       "by_source": {
         "agy-gen-fraud-v1": {
-          "n": 61,
-          "positives": 61,
-          "tp": 56,
-          "fn": 5,
+          "n": 55,
+          "positives": 55,
+          "tp": 53,
+          "fn": 2,
           "tn": 0,
           "fp": 0,
-          "recall": 0.918,
-          "specificity": null,
-          "precision": 1.0,
-          "f1": 0.9573
+          "recall": {
+            "value": 0.9636,
+            "n": 55,
+            "ci95": [
+              0.8768,
+              0.99
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 53,
+            "ci95": [
+              0.9324,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 0.9815
         },
         "agy-gen-hardening-v2": {
-          "n": 89,
-          "positives": 32,
-          "tp": 30,
-          "fn": 2,
-          "tn": 50,
-          "fp": 7,
-          "recall": 0.9375,
-          "specificity": 0.8772,
-          "precision": 0.8108,
-          "f1": 0.8696,
-          "roc_auc": 0.9583,
-          "pr_auc": 0.9552
+          "n": 87,
+          "positives": 46,
+          "tp": 45,
+          "fn": 1,
+          "tn": 38,
+          "fp": 3,
+          "recall": {
+            "value": 0.9783,
+            "n": 46,
+            "ci95": [
+              0.8866,
+              0.9962
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": 0.9268,
+            "n": 41,
+            "ci95": [
+              0.8057,
+              0.9748
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.9375,
+            "n": 48,
+            "ci95": [
+              0.8316,
+              0.9785
+            ],
+            "reportable": true
+          },
+          "f1": 0.9575,
+          "roc_auc": 0.9947,
+          "pr_auc": 0.9955
         },
         "agy-gen-legit-v1": {
-          "n": 61,
+          "n": 54,
           "positives": 0,
           "tp": 0,
           "fn": 0,
-          "tn": 60,
-          "fp": 1,
-          "recall": null,
-          "specificity": 0.9836,
-          "precision": 0.0,
+          "tn": 52,
+          "fp": 2,
+          "recall": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "specificity": {
+            "value": 0.963,
+            "n": 54,
+            "ci95": [
+              0.8746,
+              0.9898
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.0,
+            "n": 2,
+            "ci95": [
+              0.0,
+              0.6576
+            ],
+            "reportable": false
+          },
           "f1": null
         },
         "ealvaradob_phishing-dataset_texts": {
-          "n": 26,
-          "positives": 5,
-          "tp": 3,
-          "fn": 2,
-          "tn": 21,
+          "n": 41,
+          "positives": 18,
+          "tp": 13,
+          "fn": 5,
+          "tn": 23,
           "fp": 0,
-          "recall": 0.6,
-          "specificity": 1.0,
-          "precision": 1.0,
-          "f1": 0.75,
-          "roc_auc": 0.9524,
-          "pr_auc": 0.9
+          "recall": {
+            "value": 0.7222,
+            "n": 18,
+            "ci95": [
+              0.4913,
+              0.875
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": 1.0,
+            "n": 23,
+            "ci95": [
+              0.8569,
+              1.0
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 13,
+            "ci95": [
+              0.7719,
+              1.0
+            ],
+            "reportable": false
+          },
+          "f1": 0.8387,
+          "roc_auc": 0.9493,
+          "pr_auc": 0.9701
+        },
+        "difraud_sms": {
+          "n": 269,
+          "positives": 123,
+          "tp": 102,
+          "fn": 21,
+          "tn": 146,
+          "fp": 0,
+          "recall": {
+            "value": 0.8293,
+            "n": 123,
+            "ci95": [
+              0.7531,
+              0.8855
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": 1.0,
+            "n": 146,
+            "ci95": [
+              0.9744,
+              1.0
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 102,
+            "ci95": [
+              0.9637,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 0.9067,
+          "roc_auc": 0.9837,
+          "pr_auc": 0.985
         },
         "ucI_sms_spam": {
-          "n": 838,
-          "positives": 47,
-          "tp": 40,
-          "fn": 7,
-          "tn": 783,
-          "fp": 8,
-          "recall": 0.8511,
-          "specificity": 0.9899,
-          "precision": 0.8333,
-          "f1": 0.8421,
-          "roc_auc": 0.9961,
-          "pr_auc": 0.9545
+          "n": 759,
+          "positives": 51,
+          "tp": 51,
+          "fn": 0,
+          "tn": 689,
+          "fp": 19,
+          "recall": {
+            "value": 1.0,
+            "n": 51,
+            "ci95": [
+              0.93,
+              1.0
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": 0.9732,
+            "n": 708,
+            "ci95": [
+              0.9585,
+              0.9828
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.7286,
+            "n": 70,
+            "ci95": [
+              0.6146,
+              0.8188
+            ],
+            "reportable": true
+          },
+          "f1": 0.843,
+          "roc_auc": 0.9936,
+          "pr_auc": 0.897
         },
         "india_spam_sms": {
-          "n": 314,
-          "positives": 1,
-          "tp": 0,
+          "n": 298,
+          "positives": 3,
+          "tp": 2,
           "fn": 1,
-          "tn": 307,
-          "fp": 6,
-          "recall": 0.0,
-          "specificity": 0.9808,
-          "precision": 0.0,
-          "f1": null,
-          "roc_auc": 0.9776,
-          "pr_auc": 0.125
+          "tn": 288,
+          "fp": 7,
+          "recall": {
+            "value": 0.6667,
+            "n": 3,
+            "ci95": [
+              0.2077,
+              0.9385
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": 0.9763,
+            "n": 295,
+            "ci95": [
+              0.9518,
+              0.9885
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.2222,
+            "n": 9,
+            "ci95": [
+              0.0632,
+              0.5474
+            ],
+            "reportable": false
+          },
+          "f1": 0.3333,
+          "roc_auc": 0.9864,
+          "pr_auc": 0.7333
         }
       },
       "by_category": {
-        "prize_lottery_scam": {
-          "n": 46,
-          "positives": 46,
-          "tp": 42,
-          "fn": 4,
+        "impersonation": {
+          "n": 15,
+          "positives": 15,
+          "tp": 14,
+          "fn": 1,
           "tn": 0,
           "fp": 0,
-          "recall": 0.913,
-          "specificity": null,
-          "precision": 1.0,
-          "f1": 0.9545
+          "recall": {
+            "value": 0.9333,
+            "n": 15,
+            "ci95": [
+              0.7018,
+              0.9881
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 14,
+            "ci95": [
+              0.7847,
+              1.0
+            ],
+            "reportable": false
+          },
+          "f1": 0.9655
+        },
+        "prize_lottery_scam": {
+          "n": 58,
+          "positives": 58,
+          "tp": 55,
+          "fn": 3,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 0.9483,
+            "n": 58,
+            "ci95": [
+              0.8586,
+              0.9823
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 55,
+            "ci95": [
+              0.9347,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 0.9735
+        },
+        "phishing": {
+          "n": 135,
+          "positives": 135,
+          "tp": 114,
+          "fn": 21,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 0.8444,
+            "n": 135,
+            "ci95": [
+              0.7739,
+              0.8959
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 114,
+            "ci95": [
+              0.9674,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 0.9156
         },
         "payment_fraud": {
           "n": 17,
@@ -151,176 +492,1862 @@
           "fn": 2,
           "tn": 0,
           "fp": 0,
-          "recall": 0.8824,
-          "specificity": null,
-          "precision": 1.0,
+          "recall": {
+            "value": 0.8824,
+            "n": 17,
+            "ci95": [
+              0.6566,
+              0.9671
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 15,
+            "ci95": [
+              0.7961,
+              1.0
+            ],
+            "reportable": false
+          },
           "f1": 0.9375
         },
         "other_fraud": {
-          "n": 24,
-          "positives": 24,
-          "tp": 19,
-          "fn": 5,
+          "n": 20,
+          "positives": 20,
+          "tp": 20,
+          "fn": 0,
           "tn": 0,
           "fp": 0,
-          "recall": 0.7917,
-          "specificity": null,
-          "precision": 1.0,
-          "f1": 0.8837
+          "recall": {
+            "value": 1.0,
+            "n": 20,
+            "ci95": [
+              0.8389,
+              1.0
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 20,
+            "ci95": [
+              0.8389,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 1.0
         },
         "legitimate": {
-          "n": 1243,
+          "n": 1121,
           "positives": 0,
           "tp": 0,
           "fn": 0,
-          "tn": 1221,
-          "fp": 22,
-          "recall": null,
-          "specificity": 0.9823,
-          "precision": 0.0,
+          "tn": 1090,
+          "fp": 31,
+          "recall": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "specificity": {
+            "value": 0.9723,
+            "n": 1121,
+            "ci95": [
+              0.961,
+              0.9805
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.0,
+            "n": 31,
+            "ci95": [
+              0.0,
+              0.1103
+            ],
+            "reportable": true
+          },
+          "f1": null
+        },
+        "other_legitimate": {
+          "n": 146,
+          "positives": 0,
+          "tp": 0,
+          "fn": 0,
+          "tn": 146,
+          "fp": 0,
+          "recall": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "specificity": {
+            "value": 1.0,
+            "n": 146,
+            "ci95": [
+              0.9744,
+              1.0
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
           "f1": null
         }
       },
-      "train_seconds": 0.169,
-      "inference_ms_per_item": 0.015
+      "train_seconds": 0.245,
+      "inference_ms_per_item": 0.036
     },
     "char_tfidf_svc": {
+      "threshold_used": null,
+      "threshold_selection": {
+        "note": "not a probability model; decision rule is the SVC margin (0), no calibration search"
+      },
       "all": {
-        "n": 1389,
-        "positives": 146,
-        "tp": 134,
-        "fn": 12,
-        "tn": 1223,
-        "fp": 20,
-        "recall": 0.9178,
-        "specificity": 0.9839,
-        "precision": 0.8701,
-        "f1": 0.8933,
-        "roc_auc": 0.9943,
-        "pr_auc": 0.9652
+        "n": 1563,
+        "positives": 296,
+        "tp": 264,
+        "fn": 32,
+        "tn": 1233,
+        "fp": 34,
+        "recall": {
+          "value": 0.8919,
+          "n": 296,
+          "ci95": [
+            0.8514,
+            0.9224
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9732,
+          "n": 1267,
+          "ci95": [
+            0.9627,
+            0.9807
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.8859,
+          "n": 298,
+          "ci95": [
+            0.8448,
+            0.9172
+          ],
+          "reportable": true
+        },
+        "f1": 0.8889,
+        "roc_auc": 0.9849,
+        "pr_auc": 0.9571
       },
       "real": {
-        "n": 1178,
-        "positives": 53,
-        "tp": 46,
-        "fn": 7,
-        "tn": 1114,
-        "fp": 11,
-        "recall": 0.8679,
-        "specificity": 0.9902,
-        "precision": 0.807,
-        "f1": 0.8364,
-        "roc_auc": 0.9939,
-        "pr_auc": 0.9361
+        "n": 1367,
+        "positives": 195,
+        "tp": 170,
+        "fn": 25,
+        "tn": 1147,
+        "fp": 25,
+        "recall": {
+          "value": 0.8718,
+          "n": 195,
+          "ci95": [
+            0.8176,
+            0.9116
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9787,
+          "n": 1172,
+          "ci95": [
+            0.9687,
+            0.9855
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.8718,
+          "n": 195,
+          "ci95": [
+            0.8176,
+            0.9116
+          ],
+          "reportable": true
+        },
+        "f1": 0.8718,
+        "roc_auc": 0.9822,
+        "pr_auc": 0.942
       },
       "synthetic": {
-        "n": 211,
-        "positives": 93,
-        "tp": 88,
-        "fn": 5,
-        "tn": 109,
+        "n": 196,
+        "positives": 101,
+        "tp": 94,
+        "fn": 7,
+        "tn": 86,
         "fp": 9,
-        "recall": 0.9462,
-        "specificity": 0.9237,
-        "precision": 0.9072,
-        "f1": 0.9263,
-        "roc_auc": 0.9827,
-        "pr_auc": 0.9804
+        "recall": {
+          "value": 0.9307,
+          "n": 101,
+          "ci95": [
+            0.8638,
+            0.966
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9053,
+          "n": 95,
+          "ci95": [
+            0.8297,
+            0.9494
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.9126,
+          "n": 103,
+          "ci95": [
+            0.8422,
+            0.9533
+          ],
+          "reportable": true
+        },
+        "f1": 0.9216,
+        "roc_auc": 0.9869,
+        "pr_auc": 0.9888
       },
       "by_source": {
         "agy-gen-fraud-v1": {
-          "n": 61,
-          "positives": 61,
-          "tp": 57,
-          "fn": 4,
+          "n": 55,
+          "positives": 55,
+          "tp": 49,
+          "fn": 6,
           "tn": 0,
           "fp": 0,
-          "recall": 0.9344,
-          "specificity": null,
-          "precision": 1.0,
-          "f1": 0.9661
+          "recall": {
+            "value": 0.8909,
+            "n": 55,
+            "ci95": [
+              0.7817,
+              0.949
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 49,
+            "ci95": [
+              0.9273,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 0.9423
         },
         "agy-gen-hardening-v2": {
-          "n": 89,
-          "positives": 32,
-          "tp": 31,
+          "n": 87,
+          "positives": 46,
+          "tp": 45,
           "fn": 1,
-          "tn": 51,
-          "fp": 6,
-          "recall": 0.9688,
-          "specificity": 0.8947,
-          "precision": 0.8378,
-          "f1": 0.8986,
-          "roc_auc": 0.9748,
-          "pr_auc": 0.9679
+          "tn": 36,
+          "fp": 5,
+          "recall": {
+            "value": 0.9783,
+            "n": 46,
+            "ci95": [
+              0.8866,
+              0.9962
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": 0.878,
+            "n": 41,
+            "ci95": [
+              0.7446,
+              0.9468
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.9,
+            "n": 50,
+            "ci95": [
+              0.7864,
+              0.9565
+            ],
+            "reportable": true
+          },
+          "f1": 0.9375,
+          "roc_auc": 0.9926,
+          "pr_auc": 0.9936
         },
         "agy-gen-legit-v1": {
-          "n": 61,
+          "n": 54,
           "positives": 0,
           "tp": 0,
           "fn": 0,
-          "tn": 58,
-          "fp": 3,
-          "recall": null,
-          "specificity": 0.9508,
-          "precision": 0.0,
+          "tn": 50,
+          "fp": 4,
+          "recall": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "specificity": {
+            "value": 0.9259,
+            "n": 54,
+            "ci95": [
+              0.8245,
+              0.9708
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.0,
+            "n": 4,
+            "ci95": [
+              0.0,
+              0.4899
+            ],
+            "reportable": false
+          },
           "f1": null
         },
         "ealvaradob_phishing-dataset_texts": {
-          "n": 26,
-          "positives": 5,
-          "tp": 3,
-          "fn": 2,
-          "tn": 21,
+          "n": 41,
+          "positives": 18,
+          "tp": 13,
+          "fn": 5,
+          "tn": 23,
           "fp": 0,
-          "recall": 0.6,
-          "specificity": 1.0,
-          "precision": 1.0,
-          "f1": 0.75,
-          "roc_auc": 0.9429,
-          "pr_auc": 0.8909
+          "recall": {
+            "value": 0.7222,
+            "n": 18,
+            "ci95": [
+              0.4913,
+              0.875
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": 1.0,
+            "n": 23,
+            "ci95": [
+              0.8569,
+              1.0
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 13,
+            "ci95": [
+              0.7719,
+              1.0
+            ],
+            "reportable": false
+          },
+          "f1": 0.8387,
+          "roc_auc": 0.971,
+          "pr_auc": 0.9778
+        },
+        "difraud_sms": {
+          "n": 269,
+          "positives": 123,
+          "tp": 103,
+          "fn": 20,
+          "tn": 146,
+          "fp": 0,
+          "recall": {
+            "value": 0.8374,
+            "n": 123,
+            "ci95": [
+              0.7622,
+              0.8922
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": 1.0,
+            "n": 146,
+            "ci95": [
+              0.9744,
+              1.0
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 103,
+            "ci95": [
+              0.964,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 0.9115,
+          "roc_auc": 0.986,
+          "pr_auc": 0.9893
         },
         "ucI_sms_spam": {
-          "n": 838,
-          "positives": 47,
-          "tp": 42,
-          "fn": 5,
-          "tn": 785,
-          "fp": 6,
-          "recall": 0.8936,
-          "specificity": 0.9924,
-          "precision": 0.875,
-          "f1": 0.8842,
-          "roc_auc": 0.9969,
-          "pr_auc": 0.9641
+          "n": 759,
+          "positives": 51,
+          "tp": 51,
+          "fn": 0,
+          "tn": 687,
+          "fp": 21,
+          "recall": {
+            "value": 1.0,
+            "n": 51,
+            "ci95": [
+              0.93,
+              1.0
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": 0.9703,
+            "n": 708,
+            "ci95": [
+              0.9551,
+              0.9805
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.7083,
+            "n": 72,
+            "ci95": [
+              0.5949,
+              0.8006
+            ],
+            "reportable": true
+          },
+          "f1": 0.8292,
+          "roc_auc": 0.9962,
+          "pr_auc": 0.9507
         },
         "india_spam_sms": {
-          "n": 314,
-          "positives": 1,
-          "tp": 1,
+          "n": 298,
+          "positives": 3,
+          "tp": 3,
           "fn": 0,
-          "tn": 308,
-          "fp": 5,
-          "recall": 1.0,
-          "specificity": 0.984,
-          "precision": 0.1667,
-          "f1": 0.2857,
-          "roc_auc": 0.9904,
-          "pr_auc": 0.25
+          "tn": 291,
+          "fp": 4,
+          "recall": {
+            "value": 1.0,
+            "n": 3,
+            "ci95": [
+              0.4385,
+              1.0
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": 0.9864,
+            "n": 295,
+            "ci95": [
+              0.9657,
+              0.9947
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.4286,
+            "n": 7,
+            "ci95": [
+              0.1582,
+              0.7495
+            ],
+            "reportable": false
+          },
+          "f1": 0.6,
+          "roc_auc": 0.9977,
+          "pr_auc": 0.8667
         }
       },
       "by_category": {
+        "impersonation": {
+          "n": 15,
+          "positives": 15,
+          "tp": 11,
+          "fn": 4,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 0.7333,
+            "n": 15,
+            "ci95": [
+              0.4805,
+              0.891
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 11,
+            "ci95": [
+              0.7412,
+              1.0
+            ],
+            "reportable": false
+          },
+          "f1": 0.8461
+        },
         "prize_lottery_scam": {
-          "n": 46,
-          "positives": 46,
-          "tp": 44,
+          "n": 58,
+          "positives": 58,
+          "tp": 56,
           "fn": 2,
           "tn": 0,
           "fp": 0,
-          "recall": 0.9565,
-          "specificity": null,
-          "precision": 1.0,
-          "f1": 0.9778
+          "recall": {
+            "value": 0.9655,
+            "n": 58,
+            "ci95": [
+              0.8827,
+              0.9905
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 56,
+            "ci95": [
+              0.9358,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 0.9824
+        },
+        "phishing": {
+          "n": 135,
+          "positives": 135,
+          "tp": 115,
+          "fn": 20,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 0.8519,
+            "n": 135,
+            "ci95": [
+              0.7822,
+              0.902
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 115,
+            "ci95": [
+              0.9677,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 0.92
+        },
+        "payment_fraud": {
+          "n": 17,
+          "positives": 17,
+          "tp": 14,
+          "fn": 3,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 0.8235,
+            "n": 17,
+            "ci95": [
+              0.5897,
+              0.9381
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 14,
+            "ci95": [
+              0.7847,
+              1.0
+            ],
+            "reportable": false
+          },
+          "f1": 0.9032
+        },
+        "other_fraud": {
+          "n": 20,
+          "positives": 20,
+          "tp": 18,
+          "fn": 2,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 0.9,
+            "n": 20,
+            "ci95": [
+              0.699,
+              0.9721
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 18,
+            "ci95": [
+              0.8241,
+              1.0
+            ],
+            "reportable": false
+          },
+          "f1": 0.9474
+        },
+        "legitimate": {
+          "n": 1121,
+          "positives": 0,
+          "tp": 0,
+          "fn": 0,
+          "tn": 1087,
+          "fp": 34,
+          "recall": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "specificity": {
+            "value": 0.9697,
+            "n": 1121,
+            "ci95": [
+              0.9579,
+              0.9782
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.0,
+            "n": 34,
+            "ci95": [
+              0.0,
+              0.1015
+            ],
+            "reportable": true
+          },
+          "f1": null
+        },
+        "other_legitimate": {
+          "n": 146,
+          "positives": 0,
+          "tp": 0,
+          "fn": 0,
+          "tn": 146,
+          "fp": 0,
+          "recall": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "specificity": {
+            "value": 1.0,
+            "n": 146,
+            "ci95": [
+              0.9744,
+              1.0
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "f1": null
+        }
+      },
+      "train_seconds": 0.986,
+      "inference_ms_per_item": 0.159
+    },
+    "word_char_svc": {
+      "threshold_used": null,
+      "threshold_selection": {
+        "note": "not a probability model; decision rule is the SVC margin (0), no calibration search"
+      },
+      "all": {
+        "n": 1563,
+        "positives": 296,
+        "tp": 266,
+        "fn": 30,
+        "tn": 1246,
+        "fp": 21,
+        "recall": {
+          "value": 0.8986,
+          "n": 296,
+          "ci95": [
+            0.859,
+            0.9281
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9834,
+          "n": 1267,
+          "ci95": [
+            0.9748,
+            0.9891
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.9268,
+          "n": 287,
+          "ci95": [
+            0.8907,
+            0.9516
+          ],
+          "reportable": true
+        },
+        "f1": 0.9125,
+        "roc_auc": 0.9849,
+        "pr_auc": 0.9579
+      },
+      "real": {
+        "n": 1367,
+        "positives": 195,
+        "tp": 169,
+        "fn": 26,
+        "tn": 1154,
+        "fp": 18,
+        "recall": {
+          "value": 0.8667,
+          "n": 195,
+          "ci95": [
+            0.8118,
+            0.9074
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9846,
+          "n": 1172,
+          "ci95": [
+            0.9759,
+            0.9903
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.9037,
+          "n": 187,
+          "ci95": [
+            0.853,
+            0.9382
+          ],
+          "reportable": true
+        },
+        "f1": 0.8848,
+        "roc_auc": 0.9811,
+        "pr_auc": 0.9382
+      },
+      "synthetic": {
+        "n": 196,
+        "positives": 101,
+        "tp": 97,
+        "fn": 4,
+        "tn": 92,
+        "fp": 3,
+        "recall": {
+          "value": 0.9604,
+          "n": 101,
+          "ci95": [
+            0.9026,
+            0.9845
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9684,
+          "n": 95,
+          "ci95": [
+            0.9112,
+            0.9892
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.97,
+          "n": 100,
+          "ci95": [
+            0.9155,
+            0.9897
+          ],
+          "reportable": true
+        },
+        "f1": 0.9652,
+        "roc_auc": 0.9945,
+        "pr_auc": 0.995
+      },
+      "by_source": {
+        "agy-gen-fraud-v1": {
+          "n": 55,
+          "positives": 55,
+          "tp": 51,
+          "fn": 4,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 0.9273,
+            "n": 55,
+            "ci95": [
+              0.8274,
+              0.9714
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 51,
+            "ci95": [
+              0.93,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 0.9623
+        },
+        "agy-gen-hardening-v2": {
+          "n": 87,
+          "positives": 46,
+          "tp": 46,
+          "fn": 0,
+          "tn": 39,
+          "fp": 2,
+          "recall": {
+            "value": 1.0,
+            "n": 46,
+            "ci95": [
+              0.9229,
+              1.0
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": 0.9512,
+            "n": 41,
+            "ci95": [
+              0.8386,
+              0.9865
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.9583,
+            "n": 48,
+            "ci95": [
+              0.8602,
+              0.9885
+            ],
+            "reportable": true
+          },
+          "f1": 0.9787,
+          "roc_auc": 0.9979,
+          "pr_auc": 0.9982
+        },
+        "agy-gen-legit-v1": {
+          "n": 54,
+          "positives": 0,
+          "tp": 0,
+          "fn": 0,
+          "tn": 53,
+          "fp": 1,
+          "recall": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "specificity": {
+            "value": 0.9815,
+            "n": 54,
+            "ci95": [
+              0.9023,
+              0.9967
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.0,
+            "n": 1,
+            "ci95": [
+              0.0,
+              0.7935
+            ],
+            "reportable": false
+          },
+          "f1": null
+        },
+        "ealvaradob_phishing-dataset_texts": {
+          "n": 41,
+          "positives": 18,
+          "tp": 14,
+          "fn": 4,
+          "tn": 23,
+          "fp": 0,
+          "recall": {
+            "value": 0.7778,
+            "n": 18,
+            "ci95": [
+              0.5478,
+              0.91
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": 1.0,
+            "n": 23,
+            "ci95": [
+              0.8569,
+              1.0
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 14,
+            "ci95": [
+              0.7847,
+              1.0
+            ],
+            "reportable": false
+          },
+          "f1": 0.875,
+          "roc_auc": 0.9541,
+          "pr_auc": 0.9715
+        },
+        "difraud_sms": {
+          "n": 269,
+          "positives": 123,
+          "tp": 102,
+          "fn": 21,
+          "tn": 146,
+          "fp": 0,
+          "recall": {
+            "value": 0.8293,
+            "n": 123,
+            "ci95": [
+              0.7531,
+              0.8855
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": 1.0,
+            "n": 146,
+            "ci95": [
+              0.9744,
+              1.0
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 102,
+            "ci95": [
+              0.9637,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 0.9067,
+          "roc_auc": 0.9865,
+          "pr_auc": 0.989
+        },
+        "ucI_sms_spam": {
+          "n": 759,
+          "positives": 51,
+          "tp": 51,
+          "fn": 0,
+          "tn": 692,
+          "fp": 16,
+          "recall": {
+            "value": 1.0,
+            "n": 51,
+            "ci95": [
+              0.93,
+              1.0
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": 0.9774,
+            "n": 708,
+            "ci95": [
+              0.9636,
+              0.986
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.7612,
+            "n": 67,
+            "ci95": [
+              0.6467,
+              0.8473
+            ],
+            "reportable": true
+          },
+          "f1": 0.8644,
+          "roc_auc": 0.9957,
+          "pr_auc": 0.9401
+        },
+        "india_spam_sms": {
+          "n": 298,
+          "positives": 3,
+          "tp": 2,
+          "fn": 1,
+          "tn": 293,
+          "fp": 2,
+          "recall": {
+            "value": 0.6667,
+            "n": 3,
+            "ci95": [
+              0.2077,
+              0.9385
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": 0.9932,
+            "n": 295,
+            "ci95": [
+              0.9756,
+              0.9981
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.5,
+            "n": 4,
+            "ci95": [
+              0.15,
+              0.85
+            ],
+            "reportable": false
+          },
+          "f1": 0.5714,
+          "roc_auc": 0.9966,
+          "pr_auc": 0.8333
+        }
+      },
+      "by_category": {
+        "impersonation": {
+          "n": 15,
+          "positives": 15,
+          "tp": 14,
+          "fn": 1,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 0.9333,
+            "n": 15,
+            "ci95": [
+              0.7018,
+              0.9881
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 14,
+            "ci95": [
+              0.7847,
+              1.0
+            ],
+            "reportable": false
+          },
+          "f1": 0.9655
+        },
+        "prize_lottery_scam": {
+          "n": 58,
+          "positives": 58,
+          "tp": 56,
+          "fn": 2,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 0.9655,
+            "n": 58,
+            "ci95": [
+              0.8827,
+              0.9905
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 56,
+            "ci95": [
+              0.9358,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 0.9824
+        },
+        "phishing": {
+          "n": 135,
+          "positives": 135,
+          "tp": 114,
+          "fn": 21,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 0.8444,
+            "n": 135,
+            "ci95": [
+              0.7739,
+              0.8959
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 114,
+            "ci95": [
+              0.9674,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 0.9156
+        },
+        "payment_fraud": {
+          "n": 17,
+          "positives": 17,
+          "tp": 13,
+          "fn": 4,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 0.7647,
+            "n": 17,
+            "ci95": [
+              0.5274,
+              0.9045
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 13,
+            "ci95": [
+              0.7719,
+              1.0
+            ],
+            "reportable": false
+          },
+          "f1": 0.8667
+        },
+        "other_fraud": {
+          "n": 20,
+          "positives": 20,
+          "tp": 19,
+          "fn": 1,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 0.95,
+            "n": 20,
+            "ci95": [
+              0.7639,
+              0.9911
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 19,
+            "ci95": [
+              0.8318,
+              1.0
+            ],
+            "reportable": false
+          },
+          "f1": 0.9744
+        },
+        "legitimate": {
+          "n": 1121,
+          "positives": 0,
+          "tp": 0,
+          "fn": 0,
+          "tn": 1100,
+          "fp": 21,
+          "recall": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "specificity": {
+            "value": 0.9813,
+            "n": 1121,
+            "ci95": [
+              0.9715,
+              0.9877
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.0,
+            "n": 21,
+            "ci95": [
+              0.0,
+              0.1546
+            ],
+            "reportable": true
+          },
+          "f1": null
+        },
+        "other_legitimate": {
+          "n": 146,
+          "positives": 0,
+          "tp": 0,
+          "fn": 0,
+          "tn": 146,
+          "fp": 0,
+          "recall": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "specificity": {
+            "value": 1.0,
+            "n": 146,
+            "ci95": [
+              0.9744,
+              1.0
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "f1": null
+        }
+      },
+      "train_seconds": 1.373,
+      "inference_ms_per_item": 0.211
+    },
+    "word_char_svc_calibrated": {
+      "threshold_used": 0.1,
+      "threshold_selection": {
+        "n": 1580,
+        "positives": 275,
+        "tp": 263,
+        "fn": 12,
+        "tn": 1177,
+        "fp": 128,
+        "recall": {
+          "value": 0.9564,
+          "n": 275,
+          "ci95": [
+            0.9253,
+            0.9749
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9019,
+          "n": 1305,
+          "ci95": [
+            0.8846,
+            0.9169
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.6726,
+          "n": 391,
+          "ci95": [
+            0.6246,
+            0.7173
+          ],
+          "reportable": true
+        },
+        "f1": 0.7898,
+        "objective_met": true
+      },
+      "all": {
+        "n": 1563,
+        "positives": 296,
+        "tp": 290,
+        "fn": 6,
+        "tn": 1128,
+        "fp": 139,
+        "recall": {
+          "value": 0.9797,
+          "n": 296,
+          "ci95": [
+            0.9565,
+            0.9907
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.8903,
+          "n": 1267,
+          "ci95": [
+            0.8719,
+            0.9063
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.676,
+          "n": 429,
+          "ci95": [
+            0.6303,
+            0.7185
+          ],
+          "reportable": true
+        },
+        "f1": 0.8,
+        "roc_auc": 0.986,
+        "pr_auc": 0.9587
+      },
+      "real": {
+        "n": 1367,
+        "positives": 195,
+        "tp": 189,
+        "fn": 6,
+        "tn": 1076,
+        "fp": 96,
+        "recall": {
+          "value": 0.9692,
+          "n": 195,
+          "ci95": [
+            0.9345,
+            0.9858
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9181,
+          "n": 1172,
+          "ci95": [
+            0.901,
+            0.9325
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.6632,
+          "n": 285,
+          "ci95": [
+            0.6064,
+            0.7155
+          ],
+          "reportable": true
+        },
+        "f1": 0.7875,
+        "roc_auc": 0.9831,
+        "pr_auc": 0.9401
+      },
+      "synthetic": {
+        "n": 196,
+        "positives": 101,
+        "tp": 101,
+        "fn": 0,
+        "tn": 52,
+        "fp": 43,
+        "recall": {
+          "value": 1.0,
+          "n": 101,
+          "ci95": [
+            0.9634,
+            1.0
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.5474,
+          "n": 95,
+          "ci95": [
+            0.4474,
+            0.6437
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.7014,
+          "n": 144,
+          "ci95": [
+            0.6222,
+            0.7701
+          ],
+          "reportable": true
+        },
+        "f1": 0.8245,
+        "roc_auc": 0.993,
+        "pr_auc": 0.9936
+      },
+      "by_source": {
+        "agy-gen-fraud-v1": {
+          "n": 55,
+          "positives": 55,
+          "tp": 55,
+          "fn": 0,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 1.0,
+            "n": 55,
+            "ci95": [
+              0.9347,
+              1.0
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 55,
+            "ci95": [
+              0.9347,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 1.0
+        },
+        "agy-gen-hardening-v2": {
+          "n": 87,
+          "positives": 46,
+          "tp": 46,
+          "fn": 0,
+          "tn": 23,
+          "fp": 18,
+          "recall": {
+            "value": 1.0,
+            "n": 46,
+            "ci95": [
+              0.9229,
+              1.0
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": 0.561,
+            "n": 41,
+            "ci95": [
+              0.4104,
+              0.7011
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.7188,
+            "n": 64,
+            "ci95": [
+              0.5987,
+              0.8141
+            ],
+            "reportable": true
+          },
+          "f1": 0.8364,
+          "roc_auc": 0.9979,
+          "pr_auc": 0.9981
+        },
+        "agy-gen-legit-v1": {
+          "n": 54,
+          "positives": 0,
+          "tp": 0,
+          "fn": 0,
+          "tn": 29,
+          "fp": 25,
+          "recall": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "specificity": {
+            "value": 0.537,
+            "n": 54,
+            "ci95": [
+              0.4061,
+              0.6631
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.0,
+            "n": 25,
+            "ci95": [
+              0.0,
+              0.1332
+            ],
+            "reportable": true
+          },
+          "f1": null
+        },
+        "ealvaradob_phishing-dataset_texts": {
+          "n": 41,
+          "positives": 18,
+          "tp": 17,
+          "fn": 1,
+          "tn": 23,
+          "fp": 0,
+          "recall": {
+            "value": 0.9444,
+            "n": 18,
+            "ci95": [
+              0.7424,
+              0.9901
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": 1.0,
+            "n": 23,
+            "ci95": [
+              0.8569,
+              1.0
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 17,
+            "ci95": [
+              0.8157,
+              1.0
+            ],
+            "reportable": false
+          },
+          "f1": 0.9714,
+          "roc_auc": 0.9565,
+          "pr_auc": 0.9722
+        },
+        "difraud_sms": {
+          "n": 269,
+          "positives": 123,
+          "tp": 118,
+          "fn": 5,
+          "tn": 141,
+          "fp": 5,
+          "recall": {
+            "value": 0.9593,
+            "n": 123,
+            "ci95": [
+              0.9084,
+              0.9825
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": 0.9658,
+            "n": 146,
+            "ci95": [
+              0.9223,
+              0.9853
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.9593,
+            "n": 123,
+            "ci95": [
+              0.9084,
+              0.9825
+            ],
+            "reportable": true
+          },
+          "f1": 0.9593,
+          "roc_auc": 0.9889,
+          "pr_auc": 0.9907
+        },
+        "ucI_sms_spam": {
+          "n": 759,
+          "positives": 51,
+          "tp": 51,
+          "fn": 0,
+          "tn": 651,
+          "fp": 57,
+          "recall": {
+            "value": 1.0,
+            "n": 51,
+            "ci95": [
+              0.93,
+              1.0
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": 0.9195,
+            "n": 708,
+            "ci95": [
+              0.8971,
+              0.9373
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.4722,
+            "n": 108,
+            "ci95": [
+              0.3806,
+              0.5657
+            ],
+            "reportable": true
+          },
+          "f1": 0.6415,
+          "roc_auc": 0.9966,
+          "pr_auc": 0.9517
+        },
+        "india_spam_sms": {
+          "n": 298,
+          "positives": 3,
+          "tp": 3,
+          "fn": 0,
+          "tn": 261,
+          "fp": 34,
+          "recall": {
+            "value": 1.0,
+            "n": 3,
+            "ci95": [
+              0.4385,
+              1.0
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": 0.8847,
+            "n": 295,
+            "ci95": [
+              0.8433,
+              0.9163
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.0811,
+            "n": 37,
+            "ci95": [
+              0.028,
+              0.213
+            ],
+            "reportable": true
+          },
+          "f1": 0.15,
+          "roc_auc": 0.9977,
+          "pr_auc": 0.8667
+        }
+      },
+      "by_category": {
+        "impersonation": {
+          "n": 15,
+          "positives": 15,
+          "tp": 15,
+          "fn": 0,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 1.0,
+            "n": 15,
+            "ci95": [
+              0.7961,
+              1.0
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 15,
+            "ci95": [
+              0.7961,
+              1.0
+            ],
+            "reportable": false
+          },
+          "f1": 1.0
+        },
+        "prize_lottery_scam": {
+          "n": 58,
+          "positives": 58,
+          "tp": 58,
+          "fn": 0,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 1.0,
+            "n": 58,
+            "ci95": [
+              0.9379,
+              1.0
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 58,
+            "ci95": [
+              0.9379,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 1.0
+        },
+        "phishing": {
+          "n": 135,
+          "positives": 135,
+          "tp": 130,
+          "fn": 5,
+          "tn": 0,
+          "fp": 0,
+          "recall": {
+            "value": 0.963,
+            "n": 135,
+            "ci95": [
+              0.9162,
+              0.9841
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 130,
+            "ci95": [
+              0.9713,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 0.9812
         },
         "payment_fraud": {
           "n": 17,
@@ -329,476 +2356,840 @@
           "fn": 1,
           "tn": 0,
           "fp": 0,
-          "recall": 0.9412,
-          "specificity": null,
-          "precision": 1.0,
+          "recall": {
+            "value": 0.9412,
+            "n": 17,
+            "ci95": [
+              0.7302,
+              0.9895
+            ],
+            "reportable": false
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 16,
+            "ci95": [
+              0.8064,
+              1.0
+            ],
+            "reportable": false
+          },
           "f1": 0.9697
         },
         "other_fraud": {
-          "n": 24,
-          "positives": 24,
-          "tp": 18,
-          "fn": 6,
+          "n": 20,
+          "positives": 20,
+          "tp": 20,
+          "fn": 0,
           "tn": 0,
           "fp": 0,
-          "recall": 0.75,
-          "specificity": null,
-          "precision": 1.0,
-          "f1": 0.8571
+          "recall": {
+            "value": 1.0,
+            "n": 20,
+            "ci95": [
+              0.8389,
+              1.0
+            ],
+            "reportable": true
+          },
+          "specificity": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "precision": {
+            "value": 1.0,
+            "n": 20,
+            "ci95": [
+              0.8389,
+              1.0
+            ],
+            "reportable": true
+          },
+          "f1": 1.0
         },
         "legitimate": {
-          "n": 1243,
+          "n": 1121,
           "positives": 0,
           "tp": 0,
           "fn": 0,
-          "tn": 1223,
-          "fp": 20,
-          "recall": null,
-          "specificity": 0.9839,
-          "precision": 0.0,
+          "tn": 987,
+          "fp": 134,
+          "recall": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "specificity": {
+            "value": 0.8805,
+            "n": 1121,
+            "ci95": [
+              0.8602,
+              0.8982
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.0,
+            "n": 134,
+            "ci95": [
+              0.0,
+              0.0279
+            ],
+            "reportable": true
+          },
           "f1": null
-        }
-      },
-      "train_seconds": 0.805,
-      "inference_ms_per_item": 0.07
-    },
-    "word_char_svc": {
-      "all": {
-        "n": 1389,
-        "positives": 146,
-        "tp": 129,
-        "fn": 17,
-        "tn": 1230,
-        "fp": 13,
-        "recall": 0.8836,
-        "specificity": 0.9895,
-        "precision": 0.9085,
-        "f1": 0.8958,
-        "roc_auc": 0.9942,
-        "pr_auc": 0.9649
-      },
-      "real": {
-        "n": 1178,
-        "positives": 53,
-        "tp": 44,
-        "fn": 9,
-        "tn": 1118,
-        "fp": 7,
-        "recall": 0.8302,
-        "specificity": 0.9938,
-        "precision": 0.8627,
-        "f1": 0.8462,
-        "roc_auc": 0.9938,
-        "pr_auc": 0.9329
-      },
-      "synthetic": {
-        "n": 211,
-        "positives": 93,
-        "tp": 85,
-        "fn": 8,
-        "tn": 112,
-        "fp": 6,
-        "recall": 0.914,
-        "specificity": 0.9492,
-        "precision": 0.9341,
-        "f1": 0.9239,
-        "roc_auc": 0.9847,
-        "pr_auc": 0.983
-      },
-      "by_source": {
-        "agy-gen-fraud-v1": {
-          "n": 61,
-          "positives": 61,
-          "tp": 55,
-          "fn": 6,
-          "tn": 0,
-          "fp": 0,
-          "recall": 0.9016,
-          "specificity": null,
-          "precision": 1.0,
-          "f1": 0.9483
         },
-        "agy-gen-hardening-v2": {
-          "n": 89,
-          "positives": 32,
-          "tp": 30,
-          "fn": 2,
-          "tn": 53,
-          "fp": 4,
-          "recall": 0.9375,
-          "specificity": 0.9298,
-          "precision": 0.8824,
-          "f1": 0.9091,
-          "roc_auc": 0.9709,
-          "pr_auc": 0.9657
-        },
-        "agy-gen-legit-v1": {
-          "n": 61,
+        "other_legitimate": {
+          "n": 146,
           "positives": 0,
           "tp": 0,
           "fn": 0,
-          "tn": 59,
-          "fp": 2,
-          "recall": null,
-          "specificity": 0.9672,
-          "precision": 0.0,
-          "f1": null
-        },
-        "ealvaradob_phishing-dataset_texts": {
-          "n": 26,
-          "positives": 5,
-          "tp": 3,
-          "fn": 2,
-          "tn": 21,
-          "fp": 0,
-          "recall": 0.6,
-          "specificity": 1.0,
-          "precision": 1.0,
-          "f1": 0.75,
-          "roc_auc": 0.9524,
-          "pr_auc": 0.9
-        },
-        "ucI_sms_spam": {
-          "n": 838,
-          "positives": 47,
-          "tp": 40,
-          "fn": 7,
-          "tn": 786,
+          "tn": 141,
           "fp": 5,
-          "recall": 0.8511,
-          "specificity": 0.9937,
-          "precision": 0.8889,
-          "f1": 0.8696,
-          "roc_auc": 0.9973,
-          "pr_auc": 0.9647
-        },
-        "india_spam_sms": {
-          "n": 314,
-          "positives": 1,
-          "tp": 1,
-          "fn": 0,
-          "tn": 311,
-          "fp": 2,
-          "recall": 1.0,
-          "specificity": 0.9936,
-          "precision": 0.3333,
-          "f1": 0.5,
-          "roc_auc": 0.9936,
-          "pr_auc": 0.3333
-        }
-      },
-      "by_category": {
-        "prize_lottery_scam": {
-          "n": 46,
-          "positives": 46,
-          "tp": 44,
-          "fn": 2,
-          "tn": 0,
-          "fp": 0,
-          "recall": 0.9565,
-          "specificity": null,
-          "precision": 1.0,
-          "f1": 0.9778
-        },
-        "payment_fraud": {
-          "n": 17,
-          "positives": 17,
-          "tp": 15,
-          "fn": 2,
-          "tn": 0,
-          "fp": 0,
-          "recall": 0.8824,
-          "specificity": null,
-          "precision": 1.0,
-          "f1": 0.9375
-        },
-        "other_fraud": {
-          "n": 24,
-          "positives": 24,
-          "tp": 17,
-          "fn": 7,
-          "tn": 0,
-          "fp": 0,
-          "recall": 0.7083,
-          "specificity": null,
-          "precision": 1.0,
-          "f1": 0.8293
-        },
-        "legitimate": {
-          "n": 1243,
-          "positives": 0,
-          "tp": 0,
-          "fn": 0,
-          "tn": 1230,
-          "fp": 13,
-          "recall": null,
-          "specificity": 0.9895,
-          "precision": 0.0,
+          "recall": {
+            "value": null,
+            "n": 0,
+            "ci95": null,
+            "reportable": false
+          },
+          "specificity": {
+            "value": 0.9658,
+            "n": 146,
+            "ci95": [
+              0.9223,
+              0.9853
+            ],
+            "reportable": true
+          },
+          "precision": {
+            "value": 0.0,
+            "n": 5,
+            "ci95": [
+              0.0,
+              0.4345
+            ],
+            "reportable": false
+          },
           "f1": null
         }
       },
-      "train_seconds": 1.084,
-      "inference_ms_per_item": 0.098
-    },
-    "word_char_svc_calibrated": {
-      "all": {
-        "n": 1389,
-        "positives": 146,
-        "tp": 130,
-        "fn": 16,
-        "tn": 1231,
-        "fp": 12,
-        "recall": 0.8904,
-        "specificity": 0.9903,
-        "precision": 0.9155,
-        "f1": 0.9028,
-        "roc_auc": 0.9939,
-        "pr_auc": 0.9644
-      },
-      "real": {
-        "n": 1178,
-        "positives": 53,
-        "tp": 44,
-        "fn": 9,
-        "tn": 1117,
-        "fp": 8,
-        "recall": 0.8302,
-        "specificity": 0.9929,
-        "precision": 0.8462,
-        "f1": 0.8381,
-        "roc_auc": 0.9937,
-        "pr_auc": 0.9318
-      },
-      "synthetic": {
-        "n": 211,
-        "positives": 93,
-        "tp": 86,
-        "fn": 7,
-        "tn": 114,
-        "fp": 4,
-        "recall": 0.9247,
-        "specificity": 0.9661,
-        "precision": 0.9556,
-        "f1": 0.9399,
-        "roc_auc": 0.982,
-        "pr_auc": 0.9803
-      },
-      "by_source": {
-        "agy-gen-fraud-v1": {
-          "n": 61,
-          "positives": 61,
-          "tp": 56,
-          "fn": 5,
-          "tn": 0,
-          "fp": 0,
-          "recall": 0.918,
-          "specificity": null,
-          "precision": 1.0,
-          "f1": 0.9573
-        },
-        "agy-gen-hardening-v2": {
-          "n": 89,
-          "positives": 32,
-          "tp": 30,
-          "fn": 2,
-          "tn": 54,
-          "fp": 3,
-          "recall": 0.9375,
-          "specificity": 0.9474,
-          "precision": 0.9091,
-          "f1": 0.9231,
-          "roc_auc": 0.9644,
-          "pr_auc": 0.961
-        },
-        "agy-gen-legit-v1": {
-          "n": 61,
-          "positives": 0,
-          "tp": 0,
-          "fn": 0,
-          "tn": 60,
-          "fp": 1,
-          "recall": null,
-          "specificity": 0.9836,
-          "precision": 0.0,
-          "f1": null
-        },
-        "ealvaradob_phishing-dataset_texts": {
-          "n": 26,
-          "positives": 5,
-          "tp": 3,
-          "fn": 2,
-          "tn": 21,
-          "fp": 0,
-          "recall": 0.6,
-          "specificity": 1.0,
-          "precision": 1.0,
-          "f1": 0.75,
-          "roc_auc": 0.9524,
-          "pr_auc": 0.9
-        },
-        "ucI_sms_spam": {
-          "n": 838,
-          "positives": 47,
-          "tp": 40,
-          "fn": 7,
-          "tn": 785,
-          "fp": 6,
-          "recall": 0.8511,
-          "specificity": 0.9924,
-          "precision": 0.8696,
-          "f1": 0.8602,
-          "roc_auc": 0.9973,
-          "pr_auc": 0.9665
-        },
-        "india_spam_sms": {
-          "n": 314,
-          "positives": 1,
-          "tp": 1,
-          "fn": 0,
-          "tn": 311,
-          "fp": 2,
-          "recall": 1.0,
-          "specificity": 0.9936,
-          "precision": 0.3333,
-          "f1": 0.5,
-          "roc_auc": 0.9936,
-          "pr_auc": 0.3333
-        }
-      },
-      "by_category": {
-        "prize_lottery_scam": {
-          "n": 46,
-          "positives": 46,
-          "tp": 44,
-          "fn": 2,
-          "tn": 0,
-          "fp": 0,
-          "recall": 0.9565,
-          "specificity": null,
-          "precision": 1.0,
-          "f1": 0.9778
-        },
-        "payment_fraud": {
-          "n": 17,
-          "positives": 17,
-          "tp": 15,
-          "fn": 2,
-          "tn": 0,
-          "fp": 0,
-          "recall": 0.8824,
-          "specificity": null,
-          "precision": 1.0,
-          "f1": 0.9375
-        },
-        "other_fraud": {
-          "n": 24,
-          "positives": 24,
-          "tp": 17,
-          "fn": 7,
-          "tn": 0,
-          "fp": 0,
-          "recall": 0.7083,
-          "specificity": null,
-          "precision": 1.0,
-          "f1": 0.8293
-        },
-        "legitimate": {
-          "n": 1243,
-          "positives": 0,
-          "tp": 0,
-          "fn": 0,
-          "tn": 1231,
-          "fp": 12,
-          "recall": null,
-          "specificity": 0.9903,
-          "precision": 0.0,
-          "f1": null
-        }
-      },
-      "train_seconds": 2.042,
-      "inference_ms_per_item": 0.095,
-      "calibration_at_0.5": {
-        "n": 1346,
-        "positives": 189,
-        "tp": 166,
-        "fn": 23,
-        "tn": 1137,
-        "fp": 20,
-        "recall": 0.8783,
-        "specificity": 0.9827,
-        "precision": 0.8925,
-        "f1": 0.8853,
-        "roc_auc": 0.9906,
-        "pr_auc": 0.9586
-      }
+      "train_seconds": 2.278,
+      "inference_ms_per_item": 0.217
     }
   },
-  "leave_one_source_out_word_char_svc_calibrated": {
-    "agy-gen-fraud-v1": {
-      "n": 61,
-      "n_positives": 61,
-      "n_negatives": 0,
-      "positives": 61,
-      "tp": 49,
-      "fn": 12,
-      "tn": 0,
-      "fp": 0,
-      "recall": 0.8033,
-      "specificity": null,
-      "precision": 1.0,
-      "f1": 0.8909,
-      "recall_reportable": true
+  "leave_one_source_out": {
+    "word_tfidf_svc": {
+      "agy-gen-fraud-v1": {
+        "n": 55,
+        "n_positives": 55,
+        "n_negatives": 0,
+        "positives": 55,
+        "tp": 47,
+        "fn": 8,
+        "tn": 0,
+        "fp": 0,
+        "recall": {
+          "value": 0.8545,
+          "n": 55,
+          "ci95": [
+            0.7384,
+            0.9244
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": null,
+          "n": 0,
+          "ci95": null,
+          "reportable": false
+        },
+        "precision": {
+          "value": 1.0,
+          "n": 47,
+          "ci95": [
+            0.9244,
+            1.0
+          ],
+          "reportable": true
+        },
+        "f1": 0.9215,
+        "recall_reportable": true
+      },
+      "agy-gen-hardening-v2": {
+        "n": 87,
+        "n_positives": 46,
+        "n_negatives": 41,
+        "positives": 46,
+        "tp": 43,
+        "fn": 3,
+        "tn": 33,
+        "fp": 8,
+        "recall": {
+          "value": 0.9348,
+          "n": 46,
+          "ci95": [
+            0.825,
+            0.9776
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.8049,
+          "n": 41,
+          "ci95": [
+            0.6599,
+            0.8977
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.8431,
+          "n": 51,
+          "ci95": [
+            0.7199,
+            0.9183
+          ],
+          "reportable": true
+        },
+        "f1": 0.8866,
+        "recall_reportable": true
+      },
+      "agy-gen-legit-v1": {
+        "n": 54,
+        "n_positives": 0,
+        "n_negatives": 54,
+        "recall_reportable": false,
+        "reason": "only 0 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+      },
+      "difraud_sms": {
+        "n": 269,
+        "n_positives": 123,
+        "n_negatives": 146,
+        "positives": 123,
+        "tp": 71,
+        "fn": 52,
+        "tn": 146,
+        "fp": 0,
+        "recall": {
+          "value": 0.5772,
+          "n": 123,
+          "ci95": [
+            0.4889,
+            0.6609
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 1.0,
+          "n": 146,
+          "ci95": [
+            0.9744,
+            1.0
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 1.0,
+          "n": 71,
+          "ci95": [
+            0.9487,
+            1.0
+          ],
+          "reportable": true
+        },
+        "f1": 0.7319,
+        "recall_reportable": true
+      },
+      "ealvaradob_phishing-dataset_texts": {
+        "n": 41,
+        "n_positives": 18,
+        "n_negatives": 23,
+        "recall_reportable": false,
+        "reason": "only 18 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+      },
+      "india_spam_sms": {
+        "n": 298,
+        "n_positives": 3,
+        "n_negatives": 295,
+        "recall_reportable": false,
+        "reason": "only 3 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+      },
+      "ucI_sms_spam": {
+        "n": 759,
+        "n_positives": 51,
+        "n_negatives": 708,
+        "positives": 51,
+        "tp": 51,
+        "fn": 0,
+        "tn": 666,
+        "fp": 42,
+        "recall": {
+          "value": 1.0,
+          "n": 51,
+          "ci95": [
+            0.93,
+            1.0
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9407,
+          "n": 708,
+          "ci95": [
+            0.9208,
+            0.9558
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.5484,
+          "n": 93,
+          "ci95": [
+            0.4473,
+            0.6456
+          ],
+          "reportable": true
+        },
+        "f1": 0.7083,
+        "recall_reportable": true
+      }
     },
-    "agy-gen-hardening-v2": {
-      "n": 89,
-      "n_positives": 32,
-      "n_negatives": 57,
-      "positives": 32,
-      "tp": 28,
-      "fn": 4,
-      "tn": 49,
-      "fp": 8,
-      "recall": 0.875,
-      "specificity": 0.8596,
-      "precision": 0.7778,
-      "f1": 0.8235,
-      "recall_reportable": true
+    "char_tfidf_svc": {
+      "agy-gen-fraud-v1": {
+        "n": 55,
+        "n_positives": 55,
+        "n_negatives": 0,
+        "positives": 55,
+        "tp": 46,
+        "fn": 9,
+        "tn": 0,
+        "fp": 0,
+        "recall": {
+          "value": 0.8364,
+          "n": 55,
+          "ci95": [
+            0.7174,
+            0.9114
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": null,
+          "n": 0,
+          "ci95": null,
+          "reportable": false
+        },
+        "precision": {
+          "value": 1.0,
+          "n": 46,
+          "ci95": [
+            0.9229,
+            1.0
+          ],
+          "reportable": true
+        },
+        "f1": 0.9109,
+        "recall_reportable": true
+      },
+      "agy-gen-hardening-v2": {
+        "n": 87,
+        "n_positives": 46,
+        "n_negatives": 41,
+        "positives": 46,
+        "tp": 40,
+        "fn": 6,
+        "tn": 34,
+        "fp": 7,
+        "recall": {
+          "value": 0.8696,
+          "n": 46,
+          "ci95": [
+            0.7433,
+            0.9388
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.8293,
+          "n": 41,
+          "ci95": [
+            0.6874,
+            0.9147
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.8511,
+          "n": 47,
+          "ci95": [
+            0.7231,
+            0.9259
+          ],
+          "reportable": true
+        },
+        "f1": 0.8603,
+        "recall_reportable": true
+      },
+      "agy-gen-legit-v1": {
+        "n": 54,
+        "n_positives": 0,
+        "n_negatives": 54,
+        "recall_reportable": false,
+        "reason": "only 0 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+      },
+      "difraud_sms": {
+        "n": 269,
+        "n_positives": 123,
+        "n_negatives": 146,
+        "positives": 123,
+        "tp": 73,
+        "fn": 50,
+        "tn": 146,
+        "fp": 0,
+        "recall": {
+          "value": 0.5935,
+          "n": 123,
+          "ci95": [
+            0.5051,
+            0.6762
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 1.0,
+          "n": 146,
+          "ci95": [
+            0.9744,
+            1.0
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 1.0,
+          "n": 73,
+          "ci95": [
+            0.95,
+            1.0
+          ],
+          "reportable": true
+        },
+        "f1": 0.7449,
+        "recall_reportable": true
+      },
+      "ealvaradob_phishing-dataset_texts": {
+        "n": 41,
+        "n_positives": 18,
+        "n_negatives": 23,
+        "recall_reportable": false,
+        "reason": "only 18 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+      },
+      "india_spam_sms": {
+        "n": 298,
+        "n_positives": 3,
+        "n_negatives": 295,
+        "recall_reportable": false,
+        "reason": "only 3 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+      },
+      "ucI_sms_spam": {
+        "n": 759,
+        "n_positives": 51,
+        "n_negatives": 708,
+        "positives": 51,
+        "tp": 51,
+        "fn": 0,
+        "tn": 671,
+        "fp": 37,
+        "recall": {
+          "value": 1.0,
+          "n": 51,
+          "ci95": [
+            0.93,
+            1.0
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9477,
+          "n": 708,
+          "ci95": [
+            0.9288,
+            0.9619
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.5795,
+          "n": 88,
+          "ci95": [
+            0.4752,
+            0.6772
+          ],
+          "reportable": true
+        },
+        "f1": 0.7338,
+        "recall_reportable": true
+      }
     },
-    "agy-gen-legit-v1": {
-      "n": 61,
-      "n_positives": 0,
-      "n_negatives": 61,
-      "recall_reportable": false,
-      "reason": "only 0 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+    "word_char_svc": {
+      "agy-gen-fraud-v1": {
+        "n": 55,
+        "n_positives": 55,
+        "n_negatives": 0,
+        "positives": 55,
+        "tp": 45,
+        "fn": 10,
+        "tn": 0,
+        "fp": 0,
+        "recall": {
+          "value": 0.8182,
+          "n": 55,
+          "ci95": [
+            0.6967,
+            0.8981
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": null,
+          "n": 0,
+          "ci95": null,
+          "reportable": false
+        },
+        "precision": {
+          "value": 1.0,
+          "n": 45,
+          "ci95": [
+            0.9213,
+            1.0
+          ],
+          "reportable": true
+        },
+        "f1": 0.9,
+        "recall_reportable": true
+      },
+      "agy-gen-hardening-v2": {
+        "n": 87,
+        "n_positives": 46,
+        "n_negatives": 41,
+        "positives": 46,
+        "tp": 42,
+        "fn": 4,
+        "tn": 38,
+        "fp": 3,
+        "recall": {
+          "value": 0.913,
+          "n": 46,
+          "ci95": [
+            0.7968,
+            0.9657
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9268,
+          "n": 41,
+          "ci95": [
+            0.8057,
+            0.9748
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.9333,
+          "n": 45,
+          "ci95": [
+            0.8214,
+            0.9771
+          ],
+          "reportable": true
+        },
+        "f1": 0.923,
+        "recall_reportable": true
+      },
+      "agy-gen-legit-v1": {
+        "n": 54,
+        "n_positives": 0,
+        "n_negatives": 54,
+        "recall_reportable": false,
+        "reason": "only 0 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+      },
+      "difraud_sms": {
+        "n": 269,
+        "n_positives": 123,
+        "n_negatives": 146,
+        "positives": 123,
+        "tp": 70,
+        "fn": 53,
+        "tn": 146,
+        "fp": 0,
+        "recall": {
+          "value": 0.5691,
+          "n": 123,
+          "ci95": [
+            0.4808,
+            0.6532
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 1.0,
+          "n": 146,
+          "ci95": [
+            0.9744,
+            1.0
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 1.0,
+          "n": 70,
+          "ci95": [
+            0.948,
+            1.0
+          ],
+          "reportable": true
+        },
+        "f1": 0.7254,
+        "recall_reportable": true
+      },
+      "ealvaradob_phishing-dataset_texts": {
+        "n": 41,
+        "n_positives": 18,
+        "n_negatives": 23,
+        "recall_reportable": false,
+        "reason": "only 18 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+      },
+      "india_spam_sms": {
+        "n": 298,
+        "n_positives": 3,
+        "n_negatives": 295,
+        "recall_reportable": false,
+        "reason": "only 3 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+      },
+      "ucI_sms_spam": {
+        "n": 759,
+        "n_positives": 51,
+        "n_negatives": 708,
+        "positives": 51,
+        "tp": 51,
+        "fn": 0,
+        "tn": 672,
+        "fp": 36,
+        "recall": {
+          "value": 1.0,
+          "n": 51,
+          "ci95": [
+            0.93,
+            1.0
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9492,
+          "n": 708,
+          "ci95": [
+            0.9304,
+            0.963
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.5862,
+          "n": 87,
+          "ci95": [
+            0.4812,
+            0.6839
+          ],
+          "reportable": true
+        },
+        "f1": 0.7391,
+        "recall_reportable": true
+      }
     },
-    "ealvaradob_phishing-dataset_texts": {
-      "n": 26,
-      "n_positives": 5,
-      "n_negatives": 21,
-      "recall_reportable": false,
-      "reason": "only 5 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
-    },
-    "india_spam_sms": {
-      "n": 314,
-      "n_positives": 1,
-      "n_negatives": 313,
-      "recall_reportable": false,
-      "reason": "only 1 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
-    },
-    "ucI_sms_spam": {
-      "n": 838,
-      "n_positives": 47,
-      "n_negatives": 791,
-      "positives": 47,
-      "tp": 34,
-      "fn": 13,
-      "tn": 767,
-      "fp": 24,
-      "recall": 0.7234,
-      "specificity": 0.9697,
-      "precision": 0.5862,
-      "f1": 0.6476,
-      "recall_reportable": true
+    "word_char_svc_calibrated": {
+      "agy-gen-fraud-v1": {
+        "n": 55,
+        "n_positives": 55,
+        "n_negatives": 0,
+        "positives": 55,
+        "tp": 42,
+        "fn": 13,
+        "tn": 0,
+        "fp": 0,
+        "recall": {
+          "value": 0.7636,
+          "n": 55,
+          "ci95": [
+            0.6365,
+            0.8563
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": null,
+          "n": 0,
+          "ci95": null,
+          "reportable": false
+        },
+        "precision": {
+          "value": 1.0,
+          "n": 42,
+          "ci95": [
+            0.9162,
+            1.0
+          ],
+          "reportable": true
+        },
+        "f1": 0.866,
+        "recall_reportable": true
+      },
+      "agy-gen-hardening-v2": {
+        "n": 87,
+        "n_positives": 46,
+        "n_negatives": 41,
+        "positives": 46,
+        "tp": 40,
+        "fn": 6,
+        "tn": 38,
+        "fp": 3,
+        "recall": {
+          "value": 0.8696,
+          "n": 46,
+          "ci95": [
+            0.7433,
+            0.9388
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9268,
+          "n": 41,
+          "ci95": [
+            0.8057,
+            0.9748
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.9302,
+          "n": 43,
+          "ci95": [
+            0.8139,
+            0.976
+          ],
+          "reportable": true
+        },
+        "f1": 0.8989,
+        "recall_reportable": true
+      },
+      "agy-gen-legit-v1": {
+        "n": 54,
+        "n_positives": 0,
+        "n_negatives": 54,
+        "recall_reportable": false,
+        "reason": "only 0 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+      },
+      "difraud_sms": {
+        "n": 269,
+        "n_positives": 123,
+        "n_negatives": 146,
+        "positives": 123,
+        "tp": 70,
+        "fn": 53,
+        "tn": 146,
+        "fp": 0,
+        "recall": {
+          "value": 0.5691,
+          "n": 123,
+          "ci95": [
+            0.4808,
+            0.6532
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 1.0,
+          "n": 146,
+          "ci95": [
+            0.9744,
+            1.0
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 1.0,
+          "n": 70,
+          "ci95": [
+            0.948,
+            1.0
+          ],
+          "reportable": true
+        },
+        "f1": 0.7254,
+        "recall_reportable": true
+      },
+      "ealvaradob_phishing-dataset_texts": {
+        "n": 41,
+        "n_positives": 18,
+        "n_negatives": 23,
+        "recall_reportable": false,
+        "reason": "only 18 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+      },
+      "india_spam_sms": {
+        "n": 298,
+        "n_positives": 3,
+        "n_negatives": 295,
+        "recall_reportable": false,
+        "reason": "only 3 positive example(s) in this held-out slice; too few for a meaningful recall estimate"
+      },
+      "ucI_sms_spam": {
+        "n": 759,
+        "n_positives": 51,
+        "n_negatives": 708,
+        "positives": 51,
+        "tp": 51,
+        "fn": 0,
+        "tn": 669,
+        "fp": 39,
+        "recall": {
+          "value": 1.0,
+          "n": 51,
+          "ci95": [
+            0.93,
+            1.0
+          ],
+          "reportable": true
+        },
+        "specificity": {
+          "value": 0.9449,
+          "n": 708,
+          "ci95": [
+            0.9256,
+            0.9594
+          ],
+          "reportable": true
+        },
+        "precision": {
+          "value": 0.5667,
+          "n": 90,
+          "ci95": [
+            0.4636,
+            0.6642
+          ],
+          "reportable": true
+        },
+        "f1": 0.7234,
+        "recall_reportable": true
+      }
     }
   },
   "leave_one_source_out_min_positives_for_reportable_recall": 20

@@ -23,6 +23,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,29 +35,38 @@ ALLOWED_INPUTS = {
     ROOT / "datasets" / "processed" / "trustshield-text-v3" / "validation.jsonl",
     ROOT / "datasets" / "processed" / "public" / "india_spam_sms.jsonl",
     ROOT / "datasets" / "processed" / "public" / "ucI_sms_spam.jsonl",
+    ROOT / "datasets" / "raw" / "difraud_sms" / "all.jsonl",  # MIT; run scripts/fetch_difraud_sms.py first; see datasets/raw/difraud_sms/SOURCE.md
 }
+NEW_INDEPENDENT_SOURCES = {"difraud_sms"}  # sources added by the source-robustness pass; tracked for reporting only
 REFUSED_NAME_FRAGMENTS = ("holdout", "test.jsonl", "mendeley", "smishing-dataset-imc25", "reportsmishing")
 
 
 def load(path: Path) -> list[dict]:
     resolved = path.resolve()
     if any(frag in str(resolved).lower() for frag in REFUSED_NAME_FRAGMENTS) or resolved not in {p.resolve() for p in ALLOWED_INPUTS}:
-        raise SystemExit(f"REFUSED: v4 dataset build reads only the whitelisted dev/public files, not {path}")
+        print(f"REFUSED: v4 dataset build reads only the whitelisted dev/public files, not {path}", file=sys.stderr)
+        raise SystemExit(3)
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 _DIGITS = re.compile(r"\d")
 _URL = re.compile(r"(https?://\S+|www\.\S+|\b[a-z0-9-]+\.(?:com|in|xyz|top|link|info|org|net)\b\S*)", re.I)
 _PHONE = re.compile(r"\b\d{10}\b")
+_PUNCT = re.compile(r"[^\w\s#<>]")  # keep # (digit placeholder) and <> (url/phone placeholders); drop other punctuation
 
 
 def template_key(text: str) -> str:
-    """Normalizes a message to its 'template family': digits, amounts, phone numbers and URLs become placeholders."""
+    """Normalizes a message to its 'template family': digits, amounts, phone numbers and URLs become placeholders, and
+    punctuation is stripped so "OTP is 123456" and "OTP: 987654" collapse to the same family. This still only catches
+    near-duplicates that differ in digits/URLs/phone numbers/punctuation — it is a normalization rule, not an exhaustive
+    similarity check; two truly different wordings of the same fraud are NOT guaranteed to collapse (see
+    docs/V4_SOURCE_SEARCH_FINDINGS.md's note on this limitation)."""
     t = text.lower().strip()
     t = _URL.sub("<url>", t)
     t = _PHONE.sub("<phone>", t)
     t = _DIGITS.sub("#", t)
-    t = re.sub(r"\s+", " ", t)
+    t = _PUNCT.sub(" ", t)
+    t = re.sub(r"\s+", " ", t).strip()
     return t
 
 
@@ -78,13 +88,22 @@ def main() -> int:
             r["v4_origin"] = "v3_dev_carryover"
         dev_rows += rows
 
+    seen_text = {r["text"].strip().lower() for r in dev_rows}
     new_public_rows: list[dict] = []
     for name in ("india_spam_sms.jsonl", "ucI_sms_spam.jsonl"):
         for r in load(ROOT / "datasets" / "processed" / "public" / name):
-            if r["id"] not in v3_ids:
+            key = r["text"].strip().lower()
+            if r["id"] not in v3_ids and key not in seen_text:
+                seen_text.add(key)
                 r["v4_origin"] = "public_unused_by_v3"
                 r.setdefault("synthetic", False)
                 new_public_rows.append(r)
+    for r in load(ROOT / "datasets" / "raw" / "difraud_sms" / "all.jsonl"):
+        key = r["text"].strip().lower()
+        if key not in seen_text:
+            seen_text.add(key)
+            r["v4_origin"] = "new_independent_source"
+            new_public_rows.append(r)
 
     all_rows = dev_rows + new_public_rows
     for r in all_rows:
@@ -102,9 +121,13 @@ def main() -> int:
         buckets[split] += rows
 
     OUT.mkdir(parents=True, exist_ok=True)
+    policy_path = ROOT / "docs" / "V4_MODEL_SELECTION_POLICY.md"
     manifest = {
         "seed": SEED, "v3_dev_carryover_rows": len(dev_rows), "new_public_rows_added": len(new_public_rows),
+        "new_independent_source_rows": sum(r.get("v4_origin") == "new_independent_source" for r in new_public_rows),
+        "new_independent_sources": sorted(NEW_INDEPENDENT_SOURCES),
         "total_rows": len(all_rows), "template_groups": len(groups), "splits": {}, "excluded_by_name": list(REFUSED_NAME_FRAGMENTS),
+        "model_selection_policy_sha256": sha256_file(policy_path) if policy_path.exists() else None,
         "note": "development data only; never evaluated as a promotion decision; v1 test split and v2 holdout never read",
     }
     for split in split_names:

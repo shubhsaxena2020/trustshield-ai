@@ -66,13 +66,36 @@ def test_tampered_result_is_rejected(monkeypatch):
     assert not verify(tampered, sig)
 
 
-def test_cross_instance_without_shared_secret_is_ignored_not_trusted():
+def test_cross_instance_without_shared_secret_is_ignored_not_trusted(monkeypatch):
     # two processes with no TRUSTSHIELD_CONTEXT_SECRET each get their own random key
-    sig = sign(ANALYSIS)
+    import secrets as secrets_module
+
     from services.chat import signing
-    signing._PROCESS_KEY = __import__("secrets").token_bytes(32)  # simulate a different process/instance
-    signing._PROCESS_VERSION = "process-" + __import__("secrets").token_hex(4)
+    sig = sign(ANALYSIS)
+    monkeypatch.setattr(signing, "_PROCESS_KEY", secrets_module.token_bytes(32))  # simulate a different process/instance
+    monkeypatch.setattr(signing, "_PROCESS_VERSION", "process-" + secrets_module.token_hex(4))
     assert not verify(ANALYSIS, sig)
+
+
+def test_legacy_bare_mac_verifies_against_the_current_key(monkeypatch):
+    """Read-compatibility only: a pre-rotation bare-hex signature (no version prefix) still verifies against the current key,
+    so rolling out this module does not invalidate every context a browser already holds."""
+    import hashlib
+    import hmac as hmac_module
+
+    monkeypatch.setenv("TRUSTSHIELD_CONTEXT_SECRET", "s")
+    legacy_mac = hmac_module.new(b"s", ANALYSIS.model_dump_json().encode(), hashlib.sha256).hexdigest()
+    assert verify(ANALYSIS, legacy_mac)
+
+
+def test_sign_never_produces_the_legacy_bare_format():
+    assert ":" in sign(ANALYSIS)
+
+
+def test_key_version_cannot_smuggle_a_colon(monkeypatch):
+    monkeypatch.setenv("TRUSTSHIELD_CONTEXT_SECRET", "s")
+    monkeypatch.setenv("TRUSTSHIELD_CONTEXT_KEY_VERSION", "1:evil")
+    assert ":evil" not in sign(ANALYSIS).split(":", 1)[0]
 
 
 def test_rotation_then_old_key_removal_retires_it(monkeypatch):
