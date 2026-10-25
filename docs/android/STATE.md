@@ -103,3 +103,21 @@ Branch: `android-finals`. Phase: **3 active; Codex foundation pushed, 18 new P0 
 
 
 - Clean split build after ML dependencies: `:app:clean :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest` succeeded (630 tests, 0 failures/skips). To keep on-device bundled OCR/barcode models while meeting the package budget, Gradle now produces ABI-specific APKs only (no universal APK): armeabi-v7a 29,210,710 bytes; arm64-v8a 35,192,296; x86 36,878,734; x86_64 36,748,777. The x86_64 APK (SHA-256 `F645F555ADA706AAF8AF27B52252EBFCADAEA1DD50E67E769AE436D3D13E9D31`) installed on emulator-5554, launched MainActivity, and verified with apksigner. `aapt` confirms the SEND/SEND_MULTIPLE filters and camera/mic permissions in the split manifest.
+
+- 2026-10-26 00:45:29 +05:30 IST: A08 PR #98 merged at 134242b; issue #31 closed. Scope was Android-only offline contract tests/evidence. Local Android gate passed (668 tests, lint, assemble); GitHub frontend passed while backend failed existing frozen-artifact/holdout tests and security failed dependencies in #57. Main fast-forwarded to the merge. Fresh Phase 3 Hermes sessions are alive and have created the assigned package worktrees; no Phase 3 PRs are open yet.
+
+- 2026-10-26 01:18:24 +05:30 IST: P3-15 QR simulation fixtures merged as 2319210; issue #94 closed. Fixed the unreadable-flow narration from 4m50 to the actual 2m20 since the last valid decode and added a regression. On the exact current-base tree, 687 JVM tests passed with 0 failures/skips; lintDebug and assembleDebug passed. Frontend CI passed; backend/security failures are unrelated repo-wide issues recorded on the PR and #57.
+
+- 2026-10-26 01:27:32 +05:30 IST: P3-02 offline analysis pipeline merged as eaf25b0; issue #81 closed. Verified on current-base tree: 709 JVM tests, 0 failures/skips, lintDebug and assembleDebug pass. This is core-only; actual scan UI/navigation remains in P3-01/P3-06.
+
+- 2026-10-26 01:35 IST: P3-04 (#83) merged at 57a112f. Review fixed OTHER-script detection and Unicode-safe truncation; 709 JVM tests, lint, assemble, and 18 connected API 36 emulator tests passed on current base. GitHub backend/security remain blocked by known unrelated repo findings. Issue #83 closed. Real-photo OCR accuracy remains unmeasured; P3-05/P3-18 own image UI and end-to-end screenshots.
+
+- 2026-10-26 01:46 IST: P3-07 (#86) merged as share-intent reader; current-base gate passed (753 JVM tests, lint, assemble). Adapter redacts untrusted metadata and caps/deduplicates URI probes. End-to-end SEND launch/prefill verification remains in dependent navigation/emulator package. Existing backend/security CI failures remain tracked separately.
+
+- 2026-10-26 01:56 IST: P3-01 (#80) scan input component merged and current-base gate passed (778 JVM tests, lint, assemble). It is not yet reachable; navigation and pipeline wiring remain P3-06/P3-18. Known backend/security CI failures are unrelated and tracked separately.
+
+- 2026-10-26 02:08 IST: P3-09 (#88) speech adapter merged. Current-base gate passed (804 JVM tests, lint, assemble). Capability/consent gates and transcript clearing are covered; device ASR/model/offline behavior is unmeasured. Visible host wiring remains P3-10/P3-18.
+
+- 2026-10-26 02:25 IST: P3-13 (#92) CameraX/ML Kit adapter merged. Current-base JVM/lint/build and AndroidTest compilation passed. Device preview, CAMERA prompt/recovery and full QR scan are unverified and remain P3-14/P3-18.
+
+- 2026-10-26 02:42 IST: P3-16 sensitivity policy seam merged and current-base gate passed (831 JVM tests, lint, assemble). No production call site consumes the saved sensitivity, so #95 remains open pending real scoring integration; no behavior change is claimed yet.
