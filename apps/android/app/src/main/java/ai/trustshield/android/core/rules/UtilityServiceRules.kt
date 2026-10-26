@@ -193,7 +193,7 @@ internal val SERVICE_OR_BANK_BRAND: Regex = rx(
  */
 internal val ACCOUNT_OR_SERVICE_STAKES: Regex = rx(
     """(?:\baccount\b|a/c|khata|खाता|\bkyc\b|केवायसी|\botp\b|ओटीपी|\bpin\b|password|\bblock\w*|""" +
-        """suspend\w*|deactivat\w*|disconnect\w*|band\b|बंद|\bbill\b|\bdues?\b|penalty|challan|\bemi\b|""" +
+        """suspend\w*|deactivat\w*|disconnect\w*|band\b|बंद|penalty|challan|\bemi\b|""" +
         """\bloan\b|policy|debit card|credit card|\bsim\b|सिम|aadhaar|आधार|\btrai\b|verif\w*|""" +
         """refund|cashback|prize|lottery|beneficiary)""",
 )

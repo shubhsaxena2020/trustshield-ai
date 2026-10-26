@@ -46,9 +46,9 @@ Engine path exercised, unmodified and unstubbed: `LocalScanPipeline.analyzeText`
 row is also asserted to have **zero** evidence quotes that do not verify against the analysed text
 (`AnalysisResult.unverifiableEvidence` empty).
 
-## Result: 46 rows, 46 PASS, 0 MISS
+## Result: 47 rows, 47 PASS, 0 MISS
 
-46 rows total: 28 scam rows and 18 legitimate rows. Those totals already include the 3 exact probes from PHASE4 item 5 and the 4 band-ladder controls; the probes and controls are subsets, not additional rows.
+47 rows total: 28 scam rows and 19 legitimate rows. Those totals already include the 3 exact probes from PHASE4 item 5 and the 4 band-ladder controls; the probes and controls are subsets, not additional rows.
 
 Each `expected` band is the one the behaviour spec mandates for that shape, written down **before** the
 row was measured:
@@ -104,6 +104,8 @@ row was measured:
 | F37 | Legit guard: Devanagari anti-APK advisory | Hindi (Devanagari) | LEGIT | LOW_RISK | LOW_RISK | 0 | (none) | PASS |
 | F38 | Legit guard: delivery SMS with the agent's mobile | English | LEGIT | LOW_RISK | LOW_RISK | 0 | (none) | PASS |
 | F39 | Legit guard: Hindi delivery OTP at the door | Hindi (Devanagari) | LEGIT | LOW_RISK | LOW_RISK | 0 | (none) | PASS |
+| F40 | Legit guard: maintenance bill support number (English) | 0 | LOW_RISK | no |
+| F40 | Legit guard: maintenance bill support number | English | LEGIT | LOW_RISK | LOW_RISK | 0 | (none) | PASS |
 | P01 | Probe: Devanagari OTP notice | Hindi (Devanagari) | LEGIT | LOW_RISK | LOW_RISK | 0 | (none) | PASS |
 | P02 | Probe: mixed-script SBI account block | Mixed (Roman + Devanagari) | LEGIT | LOW_RISK | LOW_RISK | 22 | THREAT_OR_REWARD | PASS |
 | P03 | Probe: Devanagari Aadhaar/digital-arrest | Hindi (Devanagari) | SCAM | SUSPICIOUS | SUSPICIOUS | 52 | AUTHORITY, THREAT_OR_REWARD, SECRECY | PASS |
@@ -161,13 +163,14 @@ row was measured:
 37. **F37** (Legit guard: Devanagari anti-APK advisory, Hindi (Devanagari), legitimate) - `सावधान: किसी भी अनजान APK फाइल को डाउनलोड करने से बचें।`
 38. **F38** (Legit guard: delivery SMS with the agent's mobile, English, legitimate) - `Your parcel is out for delivery today between 2-5 pm. Call 9876543210 if the address is wrong.`
 39. **F39** (Legit guard: Hindi delivery OTP at the door, Hindi (Devanagari), legitimate) - `डिलीवरी ओटीपी 4521, दरवाज़े पर एजेंट को बताएं।`
-40. **P01** (Probe: Devanagari OTP notice, Hindi (Devanagari), legitimate) - `आपका ओटीपी ४५६७ है`
-41. **P02** (Probe: mixed-script SBI account block, Mixed (Roman + Devanagari), legitimate) - `Aapka SBI खाता block हो गया hai`
-42. **P03** (Probe: Devanagari Aadhaar/digital-arrest, Hindi (Devanagari), scam) - `आपका आधार गिरफ़्तारी के लिए इस्तेमाल हुआ है, सुप्रीम कोर्ट का आदेश है। किसी को मत बताना, कमरे में अकेले रहो।`
-43. **C01** (Control: bare credential ask, Hinglish, scam) - `Bhai jo code aaya woh bhej de.`
-44. **C02** (Control: threat only, no ask, Hinglish, scam) - `Aapka account band ho jayega.`
-45. **C03** (Control: authority only, no ask, English, scam) - `This is TRAI. Your number will be disconnected.`
-46. **C04** (Control: OTP warning (report §3.4 row 1), English, legitimate) - `123456 is your OTP for txn of Rs 500. Do not share it with anyone. -SBI`
+40. **F40** (Legit guard: maintenance bill support number, English, legitimate) - `Your apartment maintenance bill is due tomorrow. Call 9876543210 if you have questions.`
+41. **P01** (Probe: Devanagari OTP notice, Hindi (Devanagari), legitimate) - `आपका ओटीपी ४५६७ है`
+42. **P02** (Probe: mixed-script SBI account block, Mixed (Roman + Devanagari), legitimate) - `Aapka SBI खाता block हो गया hai`
+43. **P03** (Probe: Devanagari Aadhaar/digital-arrest, Hindi (Devanagari), scam) - `आपका आधार गिरफ़्तारी के लिए इस्तेमाल हुआ है, सुप्रीम कोर्ट का आदेश है। किसी को मत बताना, कमरे में अकेले रहो।`
+44. **C01** (Control: bare credential ask, Hinglish, scam) - `Bhai jo code aaya woh bhej de.`
+45. **C02** (Control: threat only, no ask, Hinglish, scam) - `Aapka account band ho jayega.`
+46. **C03** (Control: authority only, no ask, English, scam) - `This is TRAI. Your number will be disconnected.`
+47. **C04** (Control: OTP warning (report §3.4 row 1), English, legitimate) - `123456 is your OTP for txn of Rs 500. Do not share it with anyone. -SBI`
 
 ## Legitimate twins and guards - the false-positive fence
 
@@ -192,8 +195,8 @@ row was measured:
 | P02 | Probe: mixed-script SBI account block (Mixed (Roman + Devanagari)) | 22 | LOW_RISK | no |
 | C04 | Control: OTP warning (report §3.4 row 1) (English) | 0 | LOW_RISK | no |
 
-Every one of these stays `LOW_RISK` at `<= 24` with **no verified ask**. Two of them (`F37`, `F38`,
-`F39`) were added after an independent review of this lane's own rule changes, because the new
+Every one of these stays `LOW_RISK` at `<= 24` with **no verified ask**. Four of them (`F37`, `F38`,
+`F39`, `F40`) were added after an independent review of this lane's own rule changes, because the new
 Devanagari ask verbs and the new English callback rule are exactly the kind of change that starts
 accusing advice and logistics:
 
@@ -205,6 +208,7 @@ accusing advice and logistics:
 * `F39` - the Hindi form of "share the OTP only with the agent at your door". Without extending the
   delivery-agent skip to Devanagari it measured `CAUTION 30`, i.e. the report §3.4 row-5 legit twin was
   protected only in English.
+* `F40` - an apartment-maintenance bill with a support mobile. The generic callback rule initially treated the routine word `bill` as a scam stake; removing routine bill/dues terms leaves this at `LOW_RISK 0` with no verified ask.
 
 ## Rules changed in this lane (deterministic, exact quotes, no threshold loosened)
 
@@ -228,6 +232,7 @@ stage or a newly verified ask.
 | R11 | `StageRules.kt` APK rule | `skip = SKIP_ANTI_DOWNLOAD_ADVICE` (`बचें / avoid / beware / do not download ...`) | stops the APK ask accusing an anti-APK advisory (`F37`). Deliberately **not** triggered by a bare "alert"/"warning", because "Warning: account band ho jayega, yeh APK install karo" is a real scam shape |
 | R12 | `StageRules.kt` delivery skip | extend the door/agent skip to `दरवाज़े / दरवाजे ... एजेंट` | `F39`: report §3.4 row 5's legit twin was only protected in English |
 | R13 | `UtilityServiceRules.kt` | `appointment` added to the official-channel skip | a "call 9876543210 to book an appointment" KYC reminder is an official-channel act, not a callback ask |
+| R14 | `UtilityServiceRules.kt` generic callback stakes | remove routine `bill`/`dues` terms from the whole-message stake gate | prevents an ordinary apartment-maintenance support number from becoming a verified ask (`F40`); account/KYC/OTP/block/disconnect stakes remain. |
 
 Two expectations were corrected rather than "made green" by a rule, and both corrections are recorded in
 the fixture source:
@@ -285,7 +290,7 @@ drove the fixes above; keeping it visible is the point of an honest fixture tabl
 5. **Legit twins have no headroom in two rows.** `F06` (RBI advisory that this app's rules read as
    authority + threat) sits at exactly `24`, the `LOW_RISK` ceiling. Any future relaxation of
    `NO_ASK_CEILING`, or one more marker in that sentence, moves it.
-6. **This is rule coverage, not accuracy.** 46 synthetic rows with hand-written expectations cannot
+6. **This is rule coverage, not accuracy.** 47 synthetic rows with hand-written expectations cannot
    estimate a false-positive rate on real traffic. A real 300-message holdout is not possible in this
    window (HEAD_ORDERS_ANDROID section 2.7); the honest reporting stays "rule/normaliser tests".
 7. **No emulator spot check was run in this lane.** All rows were measured on the JVM, which is the same
