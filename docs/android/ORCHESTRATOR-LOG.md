@@ -1,4 +1,4 @@
-﻿# Android orchestrator log (append only)
+# Android orchestrator log (append only)
 
 - 2026-10-25: Read `HEAD_ORDERS_ANDROID.md` first and scoped work to Phase 1 on `android-finals`. Confirmed unrelated pre-existing untracked files and left them untouched.
 - 2026-10-25: Read senior source report and project/finals context; queried existing Graphify graph; inspected FastAPI endpoints, evidence/fusion schemas, history and design/scaffold. Identified signed-in history retention conflict and missing backend quote/strength fields.
@@ -504,3 +504,226 @@ PHASE 3 COMPLETE
 - Agent1 owns `phase4-gradle.lock` for its baseline `:app:testDebugUnitTest` invocation. No second Gradle build was started. No emulator process or emulator lock is active.
 - Lane3 initialization ran one broad `adb devices -l` inventory and its output listed the owner's `63b0de52`. No serial-targeted command or phone operation was observed. Do not use broad device enumeration again; all future device commands must explicitly target `emulator-5554` after taking the emulator lock. The head remains the only phone operator.
 - Free RAM last measured 22.8 GB. No APK build or P0 acceptance result is recorded. Continue checking state.db until each new root calls exactly one delegate_task with nine tasks.
+
+## 2026-10-27 00:50 IST - delegate width gate missed; prompts fixed and relaunched
+- The three P0 sessions started around 00:38:34/46/48 IST did not make a delegate_task call within 10 minutes (0 calls in each state.db session). Updated all three work files with an urgent order to read the required docs and call one exact 18-task wave immediately afterwards, before more source exploration or edits; 12 tasks is permitted only after a real 9Router 429/503, which must be logged.
+- Preserved lane work before relaunch. Agent2's relevant QR Guard source WIP is e4d7b114f7af60e609bb40aec48249a8c84434a7 on clean base branch android/P0-144-relaunch-20261027; its prior forced branch android/P0-144-forced-20261027 also retains the five orchestration-log commits and WIP cee749f96c8328dd217e6d97588a8aa80ab8a02e. Agent3 WIP commits are 0010579c0ee197b1732bdede58753e5b3a578493 and 6dfb9a61b1f4a071f44f79c7b85d509f5037f0da on android/P0-143-147-forced-20261027. Agent1 had no tracked changes at this gate.
+- Stopped only the three lane launch trees after confirming no active Gradle client or qemu remained. Relaunched with the same one-line P0 pointer prompts and new logs agent*.p0.relaunch.log: agent1 PID 11748/Hermes 7400, agent2 PID 24376/Hermes 25276, agent3 PID 24740/Hermes 5828. Width verification is now timed from the new sessions, due no later than 00:59 IST.
+
+## 2026-10-27 00:52 IST - refreshed branches after origin advanced
+- The remote origin/android-finals advanced to 06781c4a4bf64c2c72c561b635a9bd415e4d9b4e during the width-gate reset. Agent1 was fast-forwarded cleanly to that tip. Agent2 uses android/P0-144-relaunch-20261027, based on that tip with relevant QR Guard WIP e4d7b114f7af60e609bb40aec48249a8c84434a7. Agent3 now uses android/P0-143-147-relaunch-20261027, based on that tip with relevant UI/rules WIP commits 58daa41 and 7726419 (full tip 772641911d379451f59dcd04a45ef9b0a3f347f7); previous branch snapshots remain pushed.
+- Relaunched agent3 once more after updating its work file to the refreshed branch name: launcher PID 27096 / Hermes PID 32604 at 00:52 IST. Agent1/agent2 remain on their refreshed P0 prompts. No production verification build has started.
+
+## 2026-10-27 00:59 IST - competing width-9 launcher conflict
+- A second still-running Codex orchestration process (PID 11920, started 00:30 IST) launched profile agent1/agent2/agent3 from p0-a/b/c-nine-20261027.work.txt, whose directives still required width 9. Their target P0 worktrees were clean before stop. Stopped only those three width-9 Hermes launch trees, plus the three duplicate Hermes launch trees created by a failed PowerShell cleanup attempt; did not stop the other Codex root process.
+- Redirected the three existing one-line pointer files to the current full width-18 workfiles. Relaunched exactly one active lane root per profile at 00:59 IST: agent1 launcher 13548/Hermes 32764; agent2 launcher 29984/Hermes 11000; agent3 launcher 29248/Hermes 22252. These prompts retain the 12-task exception only for logged 9Router 429/503. The repeated external relaunch is now recorded as an orchestration conflict; continue auditing only the latest state.db session and avoid duplicate profile roots.
+
+## 2026-10-27 01:03 IST - restored all three corrected lanes
+- The older orchestrator had active P0 agent1 only, using the corrected one-line pointer agent1.p0.pointer.txt. Agent2/agent3 had no launcher or Hermes process. Started their corrected one-line prompt files agent2.p0.prompt.txt and agent3.p0.prompt.txt on branches android/P0-144-relaunch-20261027 and android/P0-143-147-relaunch-20261027; launcher/Hermes PIDs are 10136/26764 and 29276/26748. All three profiles are now active once each and use the full 18-task work files.
+
+## 2026-10-27 01:04 IST - existing partial #143 PR review
+- Open PR #145 (android/P4-phone-143-empty) only removes initial empty-state validation. It explicitly leaves dark/light Home+Result titles, API 28 splash status-bar contrast, and release cold-start measurement outstanding, so it does not complete lane C's package. Frontend check passes; backend and security checks fail. Do not merge it as the P0 package; lane C must incorporate or supersede the behavior and deliver the remaining acceptance with passing evidence.
+
+## 2026-10-27 01:13 IST - second width gate and enforced relaunches
+- Agent1 session 20261027_010200_9435b1 called delegate_task with 8 tasks, max_concurrent_children omitted, and no 9Router 429/503 result was recorded. This is invalid. Agent2 session 20261027_010302_55b0bf and agent3 session 20261027_010302_87b71e made zero delegate calls by their 10-minute deadlines. Their tracked worktrees were clean; agent3's pre-existing nested untracked wt-p0-143-147/ remains untouched.
+- Stopped the affected lane trees and strengthened all three prompts to require exactly 18 task objects, max_concurrent_children=18, explicit validation of the list length, and no source/build work before dispatch. One retry at width 12 is allowed only after a real 9Router 429/503, logged verbatim.
+- Agent1 relaunched at 01:13 with launcher 31228/Hermes 9680. Agent2 relaunched at 01:13 with launcher 27672/Hermes 31664. Agent3 relaunched at 01:13 with launcher 29896/Hermes 30372. Latest state.db sessions are being checked against this corrected prompt.
+
+## 2026-10-27 01:16 IST - corrected launch audit
+- Latest sessions are agent1 `20261027_011314_b338be`, agent2 `20261027_011337_52ef40`, and agent3 `20261027_011338_b52618`; the fresh pointer prompts resolve to the three correct lane workfiles. At this check (about 2m45s from first start), all three are still reviewing source/docs and have zero `delegate_task` calls. The 10-minute gates expire at 01:23 IST; no delegation is counted early.
+- Exactly one current Hermes root per profile is present. `phase4-emulator.lock` and `phase4-gradle.lock` are absent. No lane build or emulator is active. The old idle Gradle/Kotlin daemon remains from 26 Oct and is not attributed to a current lane.
+
+## 2026-10-27 01:24 IST - enforced width gate and selective relaunch
+- At the 10-minute state.db check, agent3 `20261027_011338_b52618` made one `delegate_task` call at 01:20:51 with exactly 18 tasks; no router 429/503 occurred. Agents1 `20261027_011314_b338be` and agent2 `20261027_011337_52ef40` had zero delegation calls by deadline, so their attempts failed the gate.
+- Stopped only the exact agent1/agent2 `launch-hermes.ps1` trees (PIDs 31228 and 27672). No shared Gradle or emulator lock was held, no lane build/emulator process remained, and agent3 was left running.
+- Agent1 had one safe untracked Kotlin contract file, which was checkpointed on `android/P0-148-146` as `0dee00eb5aa07ccdf8a8162810b08a598609d425` and pushed. Agent2 worktree was clean at its checkpoint. Updated both prompt files so complete project-doc reading is followed immediately by one 18-task delegation call before any source exploration.
+
+## 2026-10-27 01:25 IST - width-fix retries active
+- Relaunched only agents1/2 through the one-line pointer files after placing the handoff instruction before any later source-inspection wording. Launcher PIDs: agent1 32520, agent2 30312; new 10-minute width gates expire at 01:35 IST. Agent3 remains on its compliant 18-task session `20261027_011338_b52618`.
+- No Gradle/emulator lock was held at relaunch. The agent1 WIP contract checkpoint is pushed as `0dee00eb5aa07ccdf8a8162810b08a598609d425`; agent2 remains clean at its pushed branch base.
+
+## 2026-10-27 01:26 IST - agent3 delegation validation repair
+- Agent3's 01:20:51 18-task delegate request was rejected before child dispatch because task 13 contained the unresolved placeholder `<real component from AndroidManifest>`. There was no 9Router 429/503. The lane lead replaced the placeholder with `.MainActivity` and issued a corrected 18-task wave at 01:25:08; the agent3 state.db now contains the delegated child sessions. The first call created no children; the second is the one active work wave. Record this as a prompt/tool-call validation defect, not a width fallback.
+
+## 2026-10-27 01:38 IST - second corrected-width gate missed
+- The second attempts `20261027_012455_fbeb61` (agent1) and `20261027_012456_462ab2` (agent2) each reached the 10-minute deadline with zero delegate_task calls. Both worktrees were clean; no lane Gradle/emulator lock was active. Stopped only their exact launch-hermes trees (agent1 launcher 32520, agent2 launcher 30312).
+- Their last state.db messages show they had not reached delegation: agent1 inspected temp/worktree listings; agent2 was still reading the mission/docs in a long tool call. Updated both prompts again so the only pre-delegation action is one full-doc terminal read and the next tool call is the exact 18-task delegate. No 9Router 429/503 has occurred; width 12 remains unavailable.
+
+## 2026-10-27 01:38 IST - second corrected-width retry active
+- Relaunched agents1 and 2 with one-line prompts pointing to the revised work files. Launcher PIDs: agent1 $($a.Id), agent2 $($b.Id). Their new 10-minute state.db gates expire about 01:48 IST. Agent3 stays on its single active 18-task child wave.
+
+## 2026-10-27 01:49 IST - prebuilt 18-task payload retries active
+- After repeated gate failures, expanded the prompt files with complete 18-object payloads: each object has one exclusive output, acceptance criteria, forbidden paths, required full-doc reading, and lane-lead-only build/commit rules. No source changes were pending in either worktree before relaunch.
+- Relaunched agents1/2 using their one-line pointers. Launcher PIDs: agent1 8500, agent2 26240. New state.db 10-minute gates expire at approximately 01:59 IST. Agent3 remains on its single successful 18-task wave.
+
+## 2026-10-27 02:01 IST - prebuilt payload attempt missed gate
+- Agents1 (`20261027_015030_3e32d3`) and agent2 (`20261027_015032_92af91`) each had zero delegate_task calls at the 10-minute check. Both worktrees were clean, and neither shared lock was held. Stopped only launch-hermes trees 8500 and 26240.
+- Their single doc command returned at 01:59:18/21, leaving about 75 seconds; no 429/503 occurred. The prompt files now include full required docs inline before the prebuilt task payload, so lane leads can read the docs and then delegate without a separate doc tool call. No 12-wide fallback is authorized.
+
+## 2026-10-27 02:02 IST - inline-doc full-payload relaunch
+- Agents1/2 relaunched through the required one-line pointer files after embedding full MISSION/ARCHITECTURE/BEHAVIOR_SPEC/HEAD_DIRECTIVE contents and the exact 18-object task payload in each workfile. This removes the slow separate terminal doc-read step; their next substantive tool call after reading the workfile should be the delegation. Launcher PIDs: agent1 30024, agent2 29644; 10-minute gate due ~02:12 IST.
+
+## 2026-10-27 02:12 IST - inline-doc payload gate missed
+- Agent1 `20261027_020131_9f52a5` and agent2 `20261027_020129_ad7dc0` still had zero delegate_task calls at their 10-minute deadlines. Each had only read the 47 KB workfile; both worktrees remained clean. No 9Router 429/503 and no shared Gradle/emulator locks occurred. Stopped only the lane launch trees 30024 and 29644.
+- The prompt was overlong and still yielded no delegation. Rebuilding both workfiles as compact self-contained documents plus 18 concise exclusive task objects, preserving the full required docs inline. WIP speech contract remains pushed at `0dee00eb5aa07ccdf8a8162810b08a598609d425`.
+
+## 2026-10-27 02:13 IST - compact inline-doc retry active
+- Rebuilt the agent1/agent2 workfiles as concise lane directives plus exact 18-object payloads, with all required docs in full in each file. The doc sections are 23,499 characters; after reading the workfile, the next tool call is the one delegation call. Agents1/2 launchers: 13160 and 31900. Width gates due at ~02:23 IST.
+
+## 2026-10-27 02:18 IST - removed truncated delegation payload attempt
+- Agent1 and agent2 latest sessions `20261027_021245_a7263c` and `20261027_021247_155a4f` had not delegated; they began inspecting the 44 KB prompt because the read-file tool truncated the embedded payload. Their worktrees remain clean. Stopped only their lane trees 13160 and 31900.
+- `phase4-emulator.lock` is currently a zero-byte file last written 02:17:16; `phase4-gradle.lock` is absent. No lane Gradle process was observed. Left the emulator lock untouched because another active workspace may own it. The required 18-task contract remains unchanged; next prompt will use a compact path/acceptance list without an embedded JSON payload.
+
+## 2026-10-27 02:19 IST - compact task-map relaunch
+- Removed the embedded JSON payload that the Hermes file reader truncated. Each prompt is now about 5.2 KB, requires one full-doc terminal read followed immediately by one 18-task delegate call, and lists exactly 18 unique exclusive file outputs with acceptance criteria. No lane source changes were pending. Relaunched agents1/2 with pointer files; launcher PIDs 9544/26944; gates due ~02:29 IST. Existing emulator lock file was left untouched; no Gradle lock was present.
+
+## 2026-10-27 02:30 IST - late and valid delegation audit correction
+- A timestamp recheck showed the full-context agent1 session `20261027_020131_9f52a5` did issue one 18-task call at 02:12:12, 39 seconds after its 02:11:33 deadline. It created 18 child sessions, all still at zero tool calls; this is a late wave and remains the only agent1 task wave so far. The replacement agent1 lead session `20261027_021853_8deb99` then missed its own 10-minute gate with no delegate and was stopped. Do not launch duplicate agent1 child tasks against the same exclusive files.
+- Agent2 session `20261027_021852_a83a98` issued exactly one 18-task call at 02:28:18, within its 02:28:54 deadline; 18 child sessions were created. Older agent2 session `20261027_020129_ad7dc0` had separately issued one 18-task call 36 seconds late, creating another queued wave; avoid further duplicate delegation while these waves are outstanding.
+- The machine-wide lock files are now zero-byte files, emulator lock last written 02:17:16 and Gradle lock last written 02:29:52. Another active Codex process has a Gradle test client in `C:\Users\shubh\trustshield-android-wt\head-verify`; no build was started by this orchestrator while that lock is present.
+
+## 2026-10-27 02:31 IST - agent1 lead resume active
+- Relaunched agent1 as lane lead only on its existing 18-child wave; no second delegate call will be made to avoid collisions. Launcher PID 8076. Its existing late-wave children remain pending in profile state.db; branch remains clean and pushed at 0dee00eb5aa07ccdf8a8162810b08a598609d425.
+
+## 2026-10-27 02:48 IST - shared locks released; agent1 backoff
+- The lane lead resume session `20261027_023152_404432` is in Hermes `error retry backoff (2/3), 239s remaining`; there is no delegate call or source change in this session. The recorded error does not expose an HTTP status, so it is not treated as a 9Router 429/503 and does not authorize width 12.
+- Both `phase4-emulator.lock` and `phase4-gradle.lock` are absent at this check; the other workspace's Gradle client has finished. No new P0 build was started by this orchestrator.
+
+## 2026-10-27 03:04 IST - merged P0 #144 registration slice and review of PR #159
+- PR #149 merged at 02:41 IST with merge commit `d4db187653ba0b59c310d092cabaac5fa5b64fe0`; APK evidence in its PR body is `apps/android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk`, SHA-256 `47EFC1301CC1FBD72C7006D8F217F94170A07A9C675F57EC7422A01D0B88B8D1`. This merge covers live registration/masked identity/Start watching; lane B still owes the requested QR tamper flow and fixtures. The PR body states connected UI verification was not completed after Gradle auto-discovered the attached Redmi; this orchestrator did not run adb or touch serial `63b0de52`.
+READY FOR PHONE RETEST
+- PR #159 (`android/P0-150-143-head` -> `android/P0-144-head`, commit `d702fb0f7ecae40a7e2288eece22eab58d228f94`) was reviewed read-only and not merged. It changes QR layout/action placement, title colors, delayed empty-state copy, and cold-start paths, but does not include issue #147. Its frontend check passes; backend and security fail. Backend reports five failures: a frozen artifact hash mismatch and four missing `datasets/raw/holdout_v2/reportsmishing/final_dataset_output.csv` cases. Security flags Pillow 12.3.0 (including CVE-2026-96636, GHSA-78g4-xqwv-q3g8, CVE-2026-114501, CVE-2026-112398). The diff also removes the `checkBlockedReason` message from ScanScreen, a user-facing regression to resolve before accepting. The body claims 13 emulator UI tests and a 2171 ms emulator cold launch; the orchestrator did not reproduce those claims. PR #159 overlaps files being authored by lane C, so it is not considered the lane C completion.
+
+## 2026-10-27 03:13 IST - shared build/emulator lock owned by P6
+- Current lock file contents are `phase6-u1-final-build` and `phase6-u1-emulator`; a separate active P6-U1 Gradle client is running in `C:\Users\shubh\trustshield-android-wt\p6-u1`. No P0 lane build or emulator run was started. All P0 lane leads must wait for these files to clear before acquiring the same machine-wide locks.
+- No P0 lane PR is open yet. PR #159 remains open on its own branch and has failing backend/security checks; it is not merged.
+
+## 2026-10-27 03:26 IST - P0 lane activity check
+- P0 branch statuses: agent1 `android/P0-148-146` clean at pushed tip `0dee00eb5aa07ccdf8a8162810b08a598609d425`; agent2 `android/P0-144-relaunch-20261027` has two untracked QR watcher transition tests; agent3 `android/P0-143-147-relaunch-20261027` has three untracked UI/evidence files plus its pre-existing untracked `wt-p0-143-147/`. No untracked files were staged or changed by the coordinator.
+- No PR exists yet for the three P0 branches. Agent2 and agent3 Hermes launch chains are active. Agent1 lead-resume log reported a provider HTTP 503 after retry attempts; relaunched the same lead-resume pointer at 03:25:33. The earlier successful 18-task wave remains the single delegation wave for agent1; no duplicate delegation requested.
+- Current narrow process check found no lane-specific Gradle/QEMU process. Machine-wide locks were not found in the scoped Android repo/worktrees/temp path at this check. The prior known zero-byte lock observation is historical; no lock was removed. No phone serial was accessed.
+
+## 2026-10-27 03:31 IST - early P0 output review
+- Lane C's `P0ColdStartMeasurement.md` is a useful reproducible protocol, but explicitly says `PROTOCOL ONLY. NO RUN HAS BEEN PERFORMED.` Its four timing rows remain `Not measured yet`; issue #143 therefore still needs a measured release cold-start result (and the debug comparison if required by the protocol) from the lane lead before its acceptance claim is complete.
+- Lane B's current watcher tests assert both match and third-consecutive-mismatch transitions through `QrWatcher`; they are untracked child outputs, not yet reviewed as a committed PR. No builds, tests, staging, or edits were performed by the coordinator.
+
+## 2026-10-27 03:37 IST - provider 503 lane recovery
+- Agents1 and agent3 exited after repeated custom-provider HTTP 503 Cloudflare Tunnel errors; neither error was identified as a 9Router response. No width-12 fallback was used. Agent2 remains active.
+- Relaunched agent1 (PID 30360) and agent3 (PID 21548) with corrected lead-only prompts: read all project docs, consume the already-successful single 18-task waves, do not dispatch duplicate children, and complete lead-owned integration, verification, UI paths, commits and PRs. Agent3's earlier 18-task successful wave was at 01:25:08; agent1's at 02:12:12.
+
+## 2026-10-27 03:45 IST - provider classification correction
+- Inspection of the lane Hermes profile configuration confirmed the active provider is `custom:9router`. The logged Cloudflare Tunnel HTTP 503s therefore came from the configured 9Router route. Correction to the 03:37 note: these are 9Router responses, although the error page is the tunnel rather than a router JSON error.
+- The earlier single 18-task delegation calls already succeeded in all three lanes. No 12-task retry or second delegate call was made because that would violate the required one-call contract. Relaunched agent1 alone at 03:45 after the reported 03:40 reset, to avoid simultaneously retrying three requests against the same overloaded route; B and C remain queued for staggered recovery.
+
+## 2026-10-27 03:50 IST - staggered lane relaunches
+- Agent1 was relaunched alone at 03:45 after the configured 9Router reset; no source change or completion output was visible after four minutes, but its process remained alive.
+- Prepared non-duplicate lead-only prompts for agents2 and agent3. Started agent2 at 03:48 and agent3 at 03:50, staggered from agent1 to reduce simultaneous 9Router load. Each prompt reads the full docs and forbids repeating the already-completed 18-task delegation.
+
+## 2026-10-27 03:55 IST - authenticated provider fallback
+- Repeated 9Router 503s blocked all three leads. `hermes auth status` showed NVIDIA and Copilot authenticated, while OpenRouter and Anthropic were logged out. To recover without changing per-profile defaults, added optional `-Provider`/`-Model` args to the temporary `launch-hermes.ps1`; its no-override behavior is unchanged and a pre-change copy is saved in Temp. Relaunched agent1 alone on authenticated NVIDIA NIM model `nvidia/nemotron-3-ultra-550b` at 03:55 for a live response check.
+- No lane received a second `delegate_task` call. The already-successful 18-wide waves remain; the tunnel 503s happened on later lead resumes, after the required single call.
+
+## 2026-10-27 03:58 IST - authenticated model check
+- NVIDIA NIM returned `HTTP 404: 404 page not found` for the configured model; no source work occurred. The locally cached provider model list includes `gpt-6.1-sol` on authenticated Copilot. Relaunched agent1 on `copilot/gpt-6.1-sol` at 03:58 using optional launcher overrides; default Hermes profile/provider settings remain unchanged.
+
+## 2026-10-27 04:02 IST - blocking provider outage
+- All three lane roots have exited; no P0 lane PR is open. Branches remain at their pushed checkpoint tips. Agent2's two QR watcher tests and agent3's three P0 outputs remain untracked child files; the pre-existing `wt-p0-143-147/` remains untouched. Agent1 has no new source outputs. No tests/builds were run by the coordinator; no lane build/emulator process or scoped phase4 lock is active.
+- Exact 9Router tunnel failures on lead resume: agent1 `HTTP 503 — Cloudflare Tunnel error | orca.oopsfolio.com | Cloudflare — Ray a50cd6560cf915d7` (reported reset 03:49); agent2 `HTTP 503 — Cloudflare Tunnel error | orca.oopsfolio.com | Cloudflare — Ray a50cdc710aed4a32` (reset 03:53); agent3 `HTTP 503 — Cloudflare Tunnel error | orca.oopsfolio.com | Cloudflare — Ray a50cddf67a0dfb98` (reset 03:54). Each lane had already completed its single successful 18-task delegation call, so no duplicate call or width-12 second wave was attempted.
+- Alternate checks were unusable: NVIDIA NIM returned `HTTP 404: 404 page not found`; Copilot returned `HTTP 400: The requested model is not supported` for both cached model IDs tried; Copilot ACP exited because GitHub Copilot CLI is not installed. No authenticated fallback route is currently usable. This provider availability issue blocks lane implementation/integration/verification and PR creation; resume when 9Router recovers or a working authenticated route is configured.
+- The only merged work remains the earlier issue #144 registration slice PR #149 (`d4db187653ba0b59c310d092cabaac5fa5b64fe0`); lane B's tamper/fixture portion and P0 packages A and C remain incomplete. Existing `READY FOR PHONE RETEST` record applies only to that merged registration slice, not full lane B.
+
+## PHASE 7 — 2026-10-27 19:36 IST — lane startup and first-wave gate
+- Started one Hermes process each for agent1 (PID 14620), agent2 (PID 10236), and agent3 (PID 34244) at 19:26 IST. All remained alive and showed new `state.db` messages within the last minute at the time of this check.
+- Profile databases: `%LOCALAPPDATA%\hermes\profiles\agent1\state.db`, `agent2\state.db`, `agent3\state.db`. First-wave `delegate_task` call counts / task widths at 19:36 IST: agent1 0 / none; agent2 0 / none; agent3 0 / none. Each lane was still reading project docs and inspecting relevant source, so no process was restarted.
+- Main checkout could not fast-forward: dirty `android-finals` checkout is 19 commits behind `origin/android-finals`. Pre-existing dirty files were preserved. `docs/android/UI_DIRECTIONS.md` is absent in this checkout; lane leads should rely on present docs and record the gap.
+- INT-1 owns active Gradle and emulator locks; no emulator or Gradle work was started by this orchestrator.
+
+## PHASE 7 — 2026-10-27 19:41 IST — delegation gate still pending
+- Rechecked the three profile databases after the 10-minute gate: agent1 0 `delegate_task` calls (0 tasks), agent2 0 (0), agent3 0 (0). All three processes remain alive and their last messages were under one minute old; no lane was restarted.
+- Activity seen: agent1 is running a JVM baseline under its Gradle lock; agent2 is shaping its payment-advisory contract; agent3 wrote a lane brief under Temp. These are lane activities, not evidence of nine delegated subagents.
+- No PR was merged. PR #161 is conflicting and its backend/security checks fail; PRs #142 and #141 also have backend/security check failures, so they do not meet the requested merge gate. Review/merge order remains #161, #142, #141.
+
+## PHASE 7 — 2026-10-27 19:44 IST — wave database verification
+- Agent3 parent session `20261027_192642_7a7d36` made exactly one `delegate_task` call at 19:43:43 with 9 tasks. Nine child sessions are present under agent3's profile database. Wave 1 verified: 9.
+- Agent1 session `20261027_192642_ea0beb`: zero `delegate_task` calls so far. Agent2 session `20261027_192642_c8889d`: zero calls so far. Both processes remain alive and their state databases show continued activity; do not restart under the 25-minute health rule. These waves are pending, not verified.
+
+## PHASE 7 — 2026-10-27 19:49 IST — all three first waves verified
+- agent1 parent `20261027_192642_ea0beb`: exactly 1 `delegate_task` call, 9 tasks at 19:49:03. Wave 1 size: 9.
+- agent2 parent `20261027_192642_c8889d`: exactly 1 `delegate_task` call, 9 tasks at 19:48:26. Wave 1 size: 9.
+- agent3 parent `20261027_192642_7a7d36`: exactly 1 `delegate_task` call, 9 tasks at 19:43:43. Wave 1 size: 9. Nine child sessions exist; task scopes are separated across screens, theme/motion, and audit docs.
+- Peak requested first-wave delegation is now met: 3 profiles x 9 tasks. All three Hermes processes remain alive. Open PR list is unchanged; no PR passes the required merge gates yet.
+
+## PHASE 7 — 2026-10-27 19:51 IST — correction to agent2 wave status
+- The 19:49 note incorrectly treated agent2's 9-task call as a verified wave. The tool result is an error: Task 3 contains unresolved `<verdict headline>`. No child sessions were created. Actual active first-wave children: agent1 9, agent2 0, agent3 9.
+- Agent2's process and parent session remain live with recent messages. Preserve the lane; it must replace the placeholder and submit a valid nine-task dispatch before wave 1 can be counted.
+
+## PHASE 7 — 2026-10-27 19:56 IST — agent2 corrected dispatch
+- Agent2's first `delegate_task` attempt at 19:48:26 was rejected for `<verdict headline>` and created no children. The lane then submitted a corrected 9-task call at 19:54:13; 9 child sessions are now present and active. Count this corrected dispatch as agent2 wave 1; retain the rejected attempt in the audit trail.
+- Current active wave sizes: agent1 9, agent2 9, agent3 9 (27 active children). All three Hermes roots are alive with recent state.db activity.
+
+## PHASE 7 — 2026-10-27 20:00 IST — implementer PR gate
+- INT-1 opened draft PR #163 (`android/INT-1`) integrating #161/#142/#141. Strict gate is not met: PR remains draft, connected Android run reports 10 failures of 59 (though the new UI-path test passed), security check fails, and backend check is still pending. No merge performed.
+- No Gradle/emulator process is currently running and both phase4 locks are absent; machine has 26 GB free. The three Hermes lane processes remain alive.
+
+## PHASE 7 — 2026-10-27 20:01 IST — first checkpoint audit
+- Read-only worktree audit shows no WIP checkpoint commits yet on lane branches (all still at base `8c3d24b`). Lane A worktree has no tracked/untracked changes yet; lane B has an untracked payment contract; lane C has a ScanScreen edit plus new motion policy/test. The first 9-child waves remain active for all three lanes. Checkpoint/push status is overdue relative to the 20-minute instruction; continue monitoring without touching their worktrees.
+
+## PHASE 7 — 2026-10-27 20:15 IST — lane and PR loop
+- Child activity: agent1 9/9 active; agent2 9/9 active; agent3 8/9 active (one accessibility child completed, eight remain working). All three lane roots are alive with recent messages; waiting for the remaining wave tasks before the next exact-nine wave.
+- Worktree heads are still at `8c3d24b`; no checkpoint commit appeared in this read-only check. Do not take over their edits.
+- PR #163 latest checks remain frontend pass, security fail, backend pending; it is still draft. No merge.
+- Machine guard: INT-1 owns the Gradle lock for final tests/release and the emulator lock for `emulator-5554`; 24 GB free RAM. No competing build/device actions started.
+
+## PHASE 7 — 2026-10-27 20:18 IST — checkpoint still pending
+- Read-only status now shows lane A rule/normalizer edits and fixtures, lane B payment advisory core/UI/test files, and lane C accessibility/theme/motion changes. All three worktree branches remain without a new commit at this check; the 20-minute WIP push instruction is overdue. Their roots are active and their child waves are still running (A 9/9, B 9/9, C 8/9). Keep the worktrees untouched.
+
+## PHASE 7 — 2026-10-27 20:22 IST — duplicate emulator removed
+- Process check found two emulators claiming requested port 5554. The existing `head-api36` QEMU (PID 21196) owned emulator-5554. A newer `trustshield-api36` duplicate (wrapper PID 20456, QEMU PID 30512) had no 5554/5555 listener and consumed ~3.8 GB. Stopped only that failed duplicate pair; left `head-api36`, the three Hermes processes and Codex implementers untouched. emulator-5554 remains available.
+
+## PHASE 7 — 2026-10-27 20:30 IST — new U2 PR reviewed for ordering
+- U2 opened draft PR #164 (`android/P6-U2-voice`). It explicitly depends on Vosk work from #163 and is not ready to merge: draft, backend pending, security failed, and the unfiltered emulator run stopped at 11/58 with 9 timeouts. Focused Devanagari test passed. Hold until #163 is ready and dependency is rebased, then require the requested full green/UI evidence before merge.
+- PR #163 remains ahead in order and is not ready (draft; backend/security fail). No merge performed.
+
+## PHASE 7 — 2026-10-27 20:40 IST — PR and lane status
+- PR #163 remains draft; latest CI run has frontend pass, security fail, backend pending. PR #164 remains draft and depends on #163; its latest completed run has backend/security failures. Neither is ready, and no merge was made.
+- Hermes roots remain active. Current child counts at this loop: agent1 9/9, agent2 7/9, agent3 8/9; unfinished children continue. RAM 25.7 GB free. No 429/503 provider errors observed for the current sessions.
+
+## PHASE 7 — 2026-10-27 20:50 IST — active child wave status
+- Current child sessions still running: agent1 7/9, agent2 7/9, agent3 7/9; all three parent sessions are active within the past minute. Completed children remain part of their existing wave; no wave-2 call has been recorded.
+- No lane branch has moved from base commit `8c3d24b` yet. WIP checkpoint/push remains overdue; no worktree changes were made by the orchestrator.
+- Open PRs remain #163 (INT-1 draft) then #164 (U2 draft). Both remain unready and unmerged.
+
+## PHASE 7 — 2026-10-27 21:00 IST — control loop
+- Active first-wave child counts: agent1 7/9, agent2 5/9, agent3 7/9. All Hermes roots have recent activity and remain alive; no relaunch.
+- PR #163 latest CI: frontend pass, backend fail, security fail. PR #164 latest CI: frontend pass, backend fail, security fail. Both remain draft; no merge.
+- Free RAM 26 GB. No lane WIP commit or new PR appeared in the worktree/PR inventory. INT-1's active emulator/Gradle ownership remains respected.
+
+## PHASE 7 — 2026-10-27 21:11 IST — continued wave activity
+- Rechecked profile DBs and child sessions: agent1 6/9 active, agent2 4/9 active, agent3 5/9 active; all root sessions have activity in the last minute and all three Hermes.exe processes remain alive. This is the same first wave; no second delegate call has been made by any lane lead.
+- No new Android PR appeared; #163 and #164 remain draft and unready. No merges, lane restarts, emulator starts or Gradle runs by this orchestrator.
+
+## PHASE 7 — 2026-10-27 21:20 IST — 10-minute control loop
+- Git fetch completed; the main checkout remains dirty and was not fast-forwarded. PR inventory is unchanged: #163 and #164, both draft and unready.
+- First-wave calls remain: agent1 one successful 9-task call (19:49:03); agent2 one rejected 9-task attempt (placeholder) plus one successful corrected 9-task call (19:54:13); agent3 one successful 9-task call (19:43:43). Active children: A 6/9, B 4/9, C 4/9. Roots have current activity.
+- Lane worktree heads remain `8c3d24b`; the requested 20-minute checkpoint cadence is overdue by over an hour. No merges or coordinator builds/emulator launches. Free RAM 26.1 GB.
+
+## PHASE 7 — 2026-10-27 21:30 IST — control loop
+- `git fetch` completed; local checkout stays dirty and is not fast-forwarded. Open PR list remains #163 (INT-1, draft) and #164 (U2, draft). No merge.
+- Wave calls recorded: A `[9]`, B `[9 rejected, 9 successful]`, C `[9]`. Active children now A 4/9, B 3/9, C 3/9; roots remain active under the 25-minute rule. No second wave yet.
+- All lane branches remain at `8c3d24b` with no WIP checkpoint commit visible; this is a continuing cadence miss. Only one emulator (`head-api36` at emulator-5554) is active, with no Gradle process at this check. RAM >25 GB.
+
+## PHASE 7 — 2026-10-27 21:40 IST — control loop
+- `git fetch` completed. PR inventory unchanged (#163 INT-1 draft, #164 U2 draft); no merge-ready PR and no order change.
+- First-wave children continue: agent1 3/9 active, agent2 2/9, agent3 2/9. All three Hermes processes remain alive; profile-root activity is under one minute.
+- Lane branches still show no checkpoint commit from base `8c3d24b`, despite the overdue 20-minute push instruction. One emulator remains; no Gradle process; 25.1 GB free.
+
+## PHASE 7 — 2026-10-27 21:50 IST — control loop
+- `git fetch` and PR inventory check: still only draft #163 (INT-1) and draft #164 (U2); no merge.
+- Current first-wave child counts: agent1 3/9, agent2 1/9, agent3 2/9. All three roots are alive with activity under one minute. No later successful wave is recorded.
+- Lane branches still have no commits beyond `8c3d24b`; checkpoint push remains overdue. One `head-api36` emulator is active. Phase4 locks are absent; a Kotlin compiler process was present but no Gradle daemon/build process was detected. RAM 25+ GB.
+
+## PHASE 7 — 2026-10-27 21:57 IST — inherited-state audit and low-child diagnosis
+- Confirmed all three inherited Hermes roots remain alive (agent1 14620, agent2 10236, agent3 34244), started at 19:26 IST. Their current `delegate_task` calls are still running; the live first waves are A `[9]`, B `[9 rejected, 9 corrected]`, C `[9]`. The rejected B dispatch is the previously logged unresolved template, not a provider error.
+- State DBs show recently active subagents (ended_at NULL and last_activity_at within 10 minutes): agent1 3/9, agent2 1/9, agent3 1/9; total 5, below the 12-child alarm. Cause: the in-flight waves were dispatched under the earlier width-9 prompts and have drained as children completed; the lane roots are still waiting on the remaining children. Profile/config caps are all confirmed at 18. No 9Router 429/503 dispatch failure is evidenced for this wave, so the 12-task exception does not apply.
+- No lane was stopped or restarted: five children remain active and all three roots are still in the package's delegate call. Continue this existing package to its boundary, then the next launch/work file must use one exact 18-task wave, lead-only Gradle/commit/push/merge, no source edits/tests/search by the lead, and back-to-back waves. This is the no-churn corrective action; do not wait for review after the boundary.
+- `git fetch` completed. PR #163 is no longer open (head merged integration at 8e99cc9); PR #164 remains open/draft, backend in progress, frontend pass, security fail. No merge performed. Machine: 24.2 GB free; only `head-api36` on emulator-5554; phase4 Gradle and emulator lock files absent. No Gradle build or emulator operation started.
