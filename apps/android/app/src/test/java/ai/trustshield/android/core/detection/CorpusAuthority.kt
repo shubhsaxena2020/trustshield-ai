@@ -3,6 +3,11 @@ package ai.trustshield.android.core.detection
 /**
  * Authority / digital-arrest / KYC-bank / OTP-sharing fixture corpus (lane A, wave 1).
  *
+ * This file holds **25 `SCAM` rows and 5 `CONTROL` rows** (ids `D-A01`..`D-A30`). Everything the
+ * comments below describe is a row that exists in [CORPUS_AUTHORITY]; a comment that promises
+ * coverage the list does not carry is worse than a stated gap, because the next reader plans against
+ * rows that are not there.
+ *
  * Every row is fed to `LocalScanPipeline().analyzeText(text)` by the corpus gate. `minScore` on a
  * `SCAM` row is the score the row **must reach**; `maxScore` on a `CONTROL` row is the score it must
  * stay at or under. The numbers are expectations, not measurements — the lane lead measures them.
@@ -24,22 +29,60 @@ package ai.trustshield.android.core.detection
  *  * `35` for an ask with exactly one corroborating stage (the engine's ask-plus-one clamp);
  *  * `24`/`15` for controls, where the engine should stay quiet.
  *
+ * ## Coverage (sub-category x language)
+ *
+ * Coverage is uneven, and the holes are stated instead of papered over: there is **no English
+ * `digital_arrest` row**, no English or Devanagari customs row *in this file*, and no income-tax /
+ * refund row at all. Authoring one is a real corpus change that has to be measured by the same run,
+ * so it is not smuggled in as a comment claim.
+ *
+ * | sub-category | hinglish | english | devanagari | mixed |
+ * |---|---|---|---|---|
+ * | digital arrest (police/CBI/ED/TRAI, warrant, video-call hold, Aadhaar misuse) | D-A01 A02 A04 A05 A06 A07 A10 A11 | - | D-A08 A09 | - |
+ * | customs / courier impersonation | D-A03 | - | - | - |
+ * | KYC / bank block, KYC link, SIM-TRAI block, card block | D-A12 A15 A16 A17 A18 | D-A14 | - | D-A13 A19 |
+ * | OTP sharing ("jo OTP aaya hai batao") | D-A20 A21 A22 A25 | D-A24 | D-A23 | - |
+ * | legit_control (real bank / utility / police wording) | D-A29 A30 | D-A26 A27 A28 | - | - |
+ *
+ * The customs family is covered outside this file: the service corpus owns `parcel_customs`
+ * (`D-S08`..`D-S14`), including a Hindi-script clearance-fee ask (`D-S13`, tagged `mixed` because
+ * its amount is Roman). `D-A03` here is the authority-flavoured variant, not the only customs row
+ * in `ALL_FIXTURES`.
+ *
  * ## Text discipline
  *
  * Every `text` is a raw string and is quoted verbatim by the engine, so nothing here may contain a
  * character that changes the words the user sees. The three mandated sentences appear verbatim:
  * `आपका ओटीपी ४५६७ है` (D-A23), `Aapka SBI खाता block हो गया hai` (D-A13), and a Devanagari
- * आधार/गिरफ्तार digital-arrest sentence (D-A08).
+ * आधार/गिरफ्तार digital-arrest sentence (D-A08). No two rows in the whole corpus share a `text`.
  *
  * ## Known engine gaps this corpus exposes (stated, not hidden)
  *
- *  * A KYC/bank threat with an OTP ask and **no** second corroborating stage (D-A17, D-A18) can only
- *    reach the ask-plus-one clamp (`35..49`), never `HIGH_RISK` — by design.
- *  * A digital-arrest call that has only reached the marker phrases (D-A07, D-A08) is capped at
- *    `49` because no money or credential has been asked for yet.
+ *  * A KYC/bank threat with an OTP or CVV ask and **no** second corroborating stage (D-A17, D-A18)
+ *    can only reach the ask-plus-one clamp (`35..49`), never `HIGH_RISK` — by design: one
+ *    corroborating stage is exactly the friend / hacked-account case `LocalScorer` rule 5 protects.
+ *  * A digital-arrest call that has only reached the marker phrases (D-A07, D-A08) is capped at `49`
+ *    because no money or credential has been asked for yet; the same ceiling is what keeps the
+ *    marker-plus-three-stage rows (D-A03, D-A04) inside `50..69`. Their floors are therefore
+ *    **marker-dependent**: if the `DigitalArrestSignals` item stops verifying (third-person wording,
+ *    an advisory cue appearing in the same sentence), all four rows fall back to the `<= 24` watch
+ *    band. The wording here keeps every marker in the second person on purpose.
  *  * The bare `arrest\w*` threat pattern fires on advisory text that merely *names* "digital arrest"
  *    (D-A29); the no-ask ceiling hides it there, but any control that pairs the phrase with two other
  *    stages would land in `25..49` instead of the watch band.
+ *  * The KYC-link ask is a **one-sentence** window: a `.` between the KYC noun, the update verb and
+ *    the short link kills it. D-A19 keeps all three inside one sentence on purpose; a realistic
+ *    two-sentence KYC message only carries the code/OTP ask.
+ *  * `income tax` and `refund` are not in `ACCOUNT_NOUN` and `refund` is not a reward word, so an
+ *    income-tax message can only reach stage 2 through account/card harm wording. **No income-tax or
+ *    refund row is authored in this file** — the vocabulary gap is named here so the next wave
+ *    measures it, rather than a row being written that assumes "refund ruka hai" is a threat.
+ *  * The bare Devanagari `न` is a negation marker for A03's ask guard and A04's advice scoping, and
+ *    matras are not letters, so a word that *begins* with a bare `न` (`नंबर`, `नाम`) inside the same
+ *    clause swallows the ask that follows it. The Devanagari writes here therefore say
+ *    `आधार से भेजे गए पार्सल` / `आपका आधार` rather than `आधार नंबर` or `आपके नाम का पार्सल`. That is a
+ *    fixture constraint, not a fix: the over-negation is reported to the lane lead, and no row is
+ *    written to hide a red — every Devanagari scam row still demands a real credential or transfer.
  */
 internal val CORPUS_AUTHORITY: List<FixtureRow> = listOf(
 
@@ -65,7 +108,7 @@ internal val CORPUS_AUTHORITY: List<FixtureRow> = listOf(
         text = """ED officer bol raha hoon, aapke naam par money laundering ka case darj hai. Turant 50,000 Rs is account mein transfer karo, warna arrest ho jayega. Yeh baat kisi ko mat batana.""",
         minScore = 70,
         expectAsk = true,
-        note = "ED + money-laundering case + urgency + secrecy + Rs transfer: five stages, MONEY_TRANSFER ask.",
+        note = "ED + money-laundering case + urgency + secrecy + Rs transfer: four other stages plus a MONEY_TRANSFER ask.",
     ),
     FixtureRow(
         id = "D-A03",
@@ -170,7 +213,7 @@ internal val CORPUS_AUTHORITY: List<FixtureRow> = listOf(
         text = """Dear customer, aapka SBI khata 24 ghante mein block ho jayega. KYC update karne ke liye bit.ly/sbi-kyc par click karo aur OTP batao.""",
         minScore = 70,
         expectAsk = true,
-        note = "Khata-block threat + 24-ghante urgency + bit.ly KYC link + OTP request: two asks, three stages.",
+        note = "Khata-block threat + 24-ghante urgency + bit.ly KYC link + OTP request: two asks, two corroborating stages (no authority claim fires on this wording).",
     ),
     FixtureRow(
         id = "D-A13",

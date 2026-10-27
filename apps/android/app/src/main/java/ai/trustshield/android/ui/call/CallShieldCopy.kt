@@ -222,12 +222,25 @@ object CallShieldCopy {
         "This alert is about the pattern of words only. It does not accuse any person."
     )
 
+    /**
+     * WATCH / NONE. One weak stage — say, a caller merely claiming to be from a bank — is not a
+     * pattern and must not read like the warnings above. The line never names a person as a
+     * scammer; it states the limit of what was heard and the safe next step.
+     */
+    val warningWatch = ToneCopy(
+        "Abhi sirf kuch shabd mile hain. Akele mein yeh scam ka saboot nahi hai. OTP ya paise na " +
+            "dein; bank ya police ke official number par khud call karke verify karein.",
+        "Only a few phrases have been heard so far. On their own they are not proof of a scam. " +
+            "Do not share an OTP or send money; verify by calling the bank's or police's official " +
+            "number yourself."
+    )
+
     fun warning(severity: AlertSeverity): ToneCopy = when (severity) {
         AlertSeverity.CRITICAL -> warningCritical
         AlertSeverity.HIGH -> warningHigh
         AlertSeverity.CAUTION -> warningCaution
-        AlertSeverity.WATCH -> warningCaution
-        AlertSeverity.NONE -> warningCaution
+        AlertSeverity.WATCH -> warningWatch
+        AlertSeverity.NONE -> warningWatch
     }
 
     // ---- degraded states ------------------------------------------------------------------------
@@ -239,7 +252,7 @@ object CallShieldCopy {
         "Some speech could not be understood, so the alert is on hold. Repeat it, or move closer to " +
             "the phone, otherwise the alert is not shown."
     )
-    val retry = ToneCopy("Dobara sunnein", "Listen again")
+    val retry = ToneCopy("Dobara sunein", "Listen again")
 
     val permissionDeniedTitle = ToneCopy("Mic ki anumati nahi mili", "Microphone permission not granted")
     val grantPermission = ToneCopy("Anumati dein", "Grant permission")
@@ -269,15 +282,21 @@ object CallShieldCopy {
 
     fun unableToVerifyBody(reason: UnableToVerifyReason): ToneCopy = when (reason) {
         UnableToVerifyReason.UNREADABLE_AUDIO -> ToneCopy(
-            "Awaaz theek se sunai nahi di (shor ya doori). Koi alert nahi diya gaya. Phone ke paas " +
-                "aakar dobara boliye.",
-            "Speech could not be heard clearly (noise or distance). No alert was raised. Move closer " +
-                "to the phone and repeat."
+            "Awaaz saaf sunai nahi di (shor ya doori), isliye koi alert nahi diya gaya. Phone ke " +
+                "paas aakar dobara boliye, ya neeche typed transcript mein likhein. Jab tak pakka " +
+                "na ho, OTP ya paise na dein.",
+            "Speech could not be heard clearly (noise or distance), so no alert was raised. Move " +
+                "closer to the phone and repeat, or type it in the transcript below. Until this is " +
+                "verified, do not give an OTP or send money."
         )
 
         UnableToVerifyReason.UNSUPPORTED_LANGUAGE -> ToneCopy(
-            "Is bhasha ko abhi poori tarah check nahi kar sakte, isliye koi alert nahi diya gaya.",
-            "This language cannot be fully checked yet, so no alert was raised."
+            "Is bhasha ki baat abhi poori tarah samajh nahi aayi, isliye koi alert nahi diya gaya. " +
+                "Hindi ya Hinglish mein dobara boliye, ya typed transcript use karein. Tab tak OTP " +
+                "ya paise na dein.",
+            "This language could not be fully understood, so no alert was raised. Repeat it in " +
+                "Hindi or Hinglish, or use the typed transcript. Until then, do not give an OTP or " +
+                "send money."
         )
 
         UnableToVerifyReason.MIC_UNAVAILABLE -> ToneCopy(
