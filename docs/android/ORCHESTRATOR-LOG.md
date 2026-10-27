@@ -789,3 +789,8 @@ READY FOR PHONE RETEST
 - State DB counts: A 18/18 children active in the last 10 minutes; B 1/18; C 14/18. All roots are alive in delegate calls; B's one remaining child is still active. No new delegate result or 429/503 appeared. The active total remains above the 12-child alarm; keep full width.
 - No new lane checkpoint/PR. A/C branches remain at `9ae5952` / `7bc48f9`; B remains at pushed recovery WIP `99ffa14`. Their long shared-worktree waves are still running, so no coordinator staging/commit. Only open PR #164 remains draft. Gradle/emulator locks are unowned; no build or device action.
 - Cumulative one-shot budget is 324 for future sessions; current A/C sessions retain startup cap 18. When their current wave returns, use only safe pushed boundaries for any relaunch. Continue checking for the one-shot cap rejection and recover any exited dirty lane before relaunch.
+
+## PHASE 7 — 2026-10-27 23:25 IST — 10-minute control loop
+- Current profile DB wave sizes remain A `[18]` (17/18 active in last 10 minutes), B `[19 rejected, 18 accepted]` (1/18 active), C `[18]` (14/18 active); total active 32. The 19-task B attempt was rejected before creating children, and the corrected 18-task call is active. No 429/503.
+- Lane branch heads remain A `9ae5952`, B `99ffa14`, C `7bc48f9`; no fresh WIP push or PR. A/C are overdue on checkpoint cadence, but their leads remain inside the original wave and their shared worktrees are actively used. No orchestrator staging/commit there. PR #164 remains the only open Android PR. RAM 23.9 GB; Gradle lock absent; no emulator/phone use.
+- Cumulative budget 324 is configured for new sessions, concurrency remains 18. Preserve current roots; recover a dirty worktree and push WIP before relaunch only if a root exits.
