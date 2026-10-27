@@ -747,3 +747,7 @@ READY FOR PHONE RETEST
 - New agent3 root `20261027_220233_6ef787` made one `delegate_task` call at 22:14:50 with exactly 18 tasks; 18 child sessions were created, all active within the last 10 minutes (15 had already begun model API work at this check).
 - New agent2 root `20261027_220226_c2614c` is still receiving a provider response; no `delegate_task` call or children yet. Total active children is 36/54. No 429/503 evidence. Preserve all roots; no duplicate launch or lane restart.
 - The A/C calls verify the prompt override is working. Keep monitoring agent2 until its first exact-18 dispatch. The direct U2 implementer still owns the Gradle lock; no orchestrator build/device action.
+
+## PHASE 7 — 2026-10-27 22:26 IST — B lane still pre-dispatch
+- Latest profile DB audit: agent1 has 18/18 child sessions active (7 have begun model API work); agent3 has 18/18 active (16 have begun API work). Their verified exact-width calls remain in progress. Agent2 has zero children and zero delegate calls; its root is still in the same `receiving stream response` state, with no 429/503 result. Total active children 36/54.
+- Agent2's root is active in the DB and has not exited, so it has not reached a safe relaunch boundary. Keep its lane intact; do not apply the 12-task exception or run another profile instance. Continue the 10–15 minute control loop. PR #164 remains draft; no new lane PRs or checkpoint commits. RAM remains above 20 GB; U2 owns Gradle lock.
