@@ -846,3 +846,9 @@ READY FOR PHONE RETEST
 - Agent2 root `20261028_002827_717d3a` exited after its exact-18 review wave; the lead said it could not run Gradle while the shared lock named A and exited before checkpointing. Recovered/pushed all dirty lane files as WIP `a04d709`.
 - Relaunched from the assigned B worktree as root `20261028_004048_48160d`; an exact-18 continuation wave is accepted with 18 child sessions created. A/C remain active. Recent activity counts: A 10, B children just started, C 12; no 429/503. The lock remains A-owned by text; do not modify it.
 - Open PRs #165, #166 and #171 are on branches distinct from this B lane; left them untouched. #171 is ready for review but is not the Hermes B branch. PR #164 merged. RAM 21.7 GB; no device use.
+
+
+## PHASE 7 ? 2026-10-28 00:50 IST ? control loop and merged detection PR status
+- Hermes roots remain active in exact-18 waves: A `20261027_220224_fea7c0`, B `20261028_004048_48160d`, C `20261027_220233_6ef787`. Recent child activity A 10/18, B 2/18, C 12/18 (24 total); no 429/503 and no low-child alarm. B remains on payment advisory; no lane root exit since the 00:42 recovery.
+- Separate PR #171 merged at `80564ca7af1cdb025d447ba2e7fb1a346395569d`. Its backend and security checks failed; its Actions run published no artifacts and there is no arm64 debug APK in the main checkout. Therefore no `READY FOR PHONE RETEST` line is issued. No branch/process changes by this orchestrator.
+- Draft PRs #165 and #166 remain separate and untouched; PR #164 is merged. Current Gradle lock names `android/P9-ui-overhaul milestone 1 JVM verification`; 22.4 GB RAM free. No emulator/phone use.
