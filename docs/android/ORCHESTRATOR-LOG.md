@@ -834,3 +834,9 @@ READY FOR PHONE RETEST
 - Profile-local activity remains A 12/18, B 1/18, C 14/18 (27 total active in the last 10 minutes). All three roots remain alive in their current exact-18 waves; no 429/503, no root exit, and the <12-child total alarm is not met. B's last child is still streaming its response; worktree remains active and untouched.
 - Open drafts #165 (payment advisory) and #166 (accessibility) remain on separate branches; left them untouched. PR #164 remains merged.
 - Shared lock text now reads `android/P7-A-detection full JVM suite final`; one Gradle wrapper process is visible. RAM 23.5 GB. No emulator or phone use.
+
+
+## PHASE 7 ? 2026-10-28 00:30 IST ? B recovery and relaunch
+- Agent2 root `20261028_000056_ed2528` exited after its 18-child wave and before reporting the Gradle result. Its dirty worktree was recovered and pushed as WIP `9e24ce7` (`WIP: recover agent2 payment advisory wave`). The root had launched `:app:testDebugUnitTest assembleDebug` in the background but did not deliver a result; package remains unverified.
+- Relaunched B from its assigned worktree; new root `20261028_002827_717d3a` has accepted exactly 18 tasks. Active in last 10 minutes: A 11/18, B 7/18, C 14/18 (32 total); no 429/503. Do not clear or overwrite the Gradle lock text still naming A.
+- PR #164 merged; draft PRs #165/#166 remain separate workstreams and untouched. RAM 23 GB; no emulator or phone use. Continue monitoring and recover B again if this root exits without pushing.
