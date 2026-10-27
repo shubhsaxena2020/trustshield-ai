@@ -799,3 +799,8 @@ READY FOR PHONE RETEST
 - Live child activity: agent1 16/18, agent2 1/18, agent3 14/18; total 31. Each lead is still in its wave's delegation call. No provider 429/503; no task-width change.
 - A/C lane heads remain their 22:02 checkpoints (`9ae5952`, `7bc48f9`), so their 20-minute checkpoint cadence is overdue by more than an hour; no PRs have opened. B remains at pushed recovery WIP `99ffa14`. Do not stage their shared worktrees during active edits. PR #164 remains the only open Android PR.
 - Machine: 21.7 GB free RAM; Gradle/emulator locks absent. No build, emulator, phone, or merge operation by orchestrator. Continue read-only checks until wave returns or root exits.
+
+## PHASE 7 — 2026-10-27 23:45 IST — B second exit recovery and relaunch
+- Agent2 root `20261027_225308_c3b49d` exited at 23:41:22 after its 18-child wave ended and the Gradle test compile failed. Its worktree was dirty; recovered all changes in WIP commit `80274b9` and pushed it to `android/P6-laneB-features` before relaunch. The lane branch is now clean at the checkpoint.
+- Relaunched B from its assigned worktree with the 324 cumulative budget. New root `20261027_234425_f6683e` has the correct cwd and made one exact-18 `delegate_task` call at 23:45:21; all 18 children were created. No 429/503; no width reduction.
+- A and C remain in their original waves with 14/18 active children each; B's 18 children are just starting. No new PRs; #164 remains draft. No direct implementer or shared device action by the orchestrator.
