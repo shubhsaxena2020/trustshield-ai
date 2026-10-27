@@ -852,3 +852,9 @@ READY FOR PHONE RETEST
 - Hermes roots remain active in exact-18 waves: A `20261027_220224_fea7c0`, B `20261028_004048_48160d`, C `20261027_220233_6ef787`. Recent child activity A 10/18, B 2/18, C 12/18 (24 total); no 429/503 and no low-child alarm. B remains on payment advisory; no lane root exit since the 00:42 recovery.
 - Separate PR #171 merged at `80564ca7af1cdb025d447ba2e7fb1a346395569d`. Its backend and security checks failed; its Actions run published no artifacts and there is no arm64 debug APK in the main checkout. Therefore no `READY FOR PHONE RETEST` line is issued. No branch/process changes by this orchestrator.
 - Draft PRs #165 and #166 remain separate and untouched; PR #164 is merged. Current Gradle lock names `android/P9-ui-overhaul milestone 1 JVM verification`; 22.4 GB RAM free. No emulator/phone use.
+
+
+## PHASE 7 ? 2026-10-28 00:55 IST ? control loop
+- All three lane roots remain alive. A has 18 children total (10 active in the last 10 minutes), C has 18 (11 active), and B has 36 total from two successive exact-18 waves; its second wave began 00:52:35 and currently has 1 child with recent activity. Total recent activity is 22; no 429/503 and no <12-child alarm.
+- B remains in payment advisory; its current wave is in progress and worktree is not staged. Its last recovery checkpoint is `a04d709`; next 20-minute checkpoint is due around 01:00.
+- Shared Gradle lock remains `android/P9-ui-overhaul milestone 1 JVM verification`; no lock intervention. Open drafts #165/#166 are separate untouched workstreams. PR #171 merged as `80564ca7af1cdb025d447ba2e7fb1a346395569d`, with backend/security failures and no APK artifact, so it is not phone-ready. RAM 20.7 GB; no device use.
