@@ -828,3 +828,9 @@ READY FOR PHONE RETEST
 - All required roots remain active with accepted exact-18 waves. Profile-local active-child counts in the last 10 minutes: A 12/18, B 2/18, C 14/18 (28 total); no 429/503 and the <12 total alarm is not met. B remains on the resumed payment-advisory package with its worktree actively edited; A/C remain in their current waves.
 - Draft PRs #165 (`android/P7-B-payment-advisory`) and #166 (`android/P7-C-accessibility`) are open on branches separate from the Hermes lane branches. Left both PRs and their workstreams untouched. PR #164 is merged.
 - Shared Gradle lock file currently reads `android/P7-A-detection full JVM suite`, while the sole observed Gradle wrapper invocation is `:app:testDebugUnitTest` under `C:\Users\shubh\trustshield-android-wt\head-f`; I did not modify the lock or that process. Free RAM 21.3 GB. No emulator or phone use.
+
+
+## PHASE 7 ? 2026-10-28 00:25 IST ? control loop
+- Profile-local activity remains A 12/18, B 1/18, C 14/18 (27 total active in the last 10 minutes). All three roots remain alive in their current exact-18 waves; no 429/503, no root exit, and the <12-child total alarm is not met. B's last child is still streaming its response; worktree remains active and untouched.
+- Open drafts #165 (payment advisory) and #166 (accessibility) remain on separate branches; left them untouched. PR #164 remains merged.
+- Shared lock text now reads `android/P7-A-detection full JVM suite final`; one Gradle wrapper process is visible. RAM 23.5 GB. No emulator or phone use.
