@@ -864,3 +864,9 @@ READY FOR PHONE RETEST
 - Agent2 root `20261028_004048_48160d` remains alive in wave 2; two exact-18 waves are recorded (00:41:25, 00:52:35), with 1 child recently active from the second wave. A 10/18 and C 11/18 remain active; recent total is 22, no 429/503.
 - B's last lane push was over 20 minutes old while 16 files were dirty. To meet the owner's checkpoint cadence, committed/pushed WIP `a931393` (`WIP: checkpoint agent2 payment advisory at 01:00`). Worktree is clean after push; the running children and root were left intact. Package remains unverified.
 - Shared Gradle lock now names the separate `head-g PR165 package B verification`; no lock or process interference. PR #165/#166 remain separate drafts. RAM 20 GB; no emulator or phone use.
+
+
+## PHASE 7 ? 2026-10-28 01:06 IST ? B recovery and next wave
+- Agent2 root `20261028_004048_48160d` exited after completing two exact-18 waves; the review found Result still lacks registered-payee context, leaving recipient mismatch detection incomplete. Recovered its final test edit as WIP `6f97974` and pushed.
+- Relaunched B in its assigned worktree as `20261028_010456_5839a4`; its next delegate call is verified at exactly 18 tasks. A/C remain active. Recent child activity: A 10, B 0 recent (14 alive and newly working), C 11; no 429/503 and no low-child alarm.
+- The live shared Gradle lock remains `trustshield-android-wt/head-g PR165 package B verification`. No lock/process changes. PR #165/#166 remain separate drafts and untouched. RAM 19 GB; no emulator or phone use.
