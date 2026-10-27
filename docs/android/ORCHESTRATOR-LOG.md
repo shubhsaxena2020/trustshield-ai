@@ -840,3 +840,9 @@ READY FOR PHONE RETEST
 - Agent2 root `20261028_000056_ed2528` exited after its 18-child wave and before reporting the Gradle result. Its dirty worktree was recovered and pushed as WIP `9e24ce7` (`WIP: recover agent2 payment advisory wave`). The root had launched `:app:testDebugUnitTest assembleDebug` in the background but did not deliver a result; package remains unverified.
 - Relaunched B from its assigned worktree; new root `20261028_002827_717d3a` has accepted exactly 18 tasks. Active in last 10 minutes: A 11/18, B 7/18, C 14/18 (32 total); no 429/503. Do not clear or overwrite the Gradle lock text still naming A.
 - PR #164 merged; draft PRs #165/#166 remain separate workstreams and untouched. RAM 23 GB; no emulator or phone use. Continue monitoring and recover B again if this root exits without pushing.
+
+
+## PHASE 7 ? 2026-10-28 00:42 IST ? B recovery and relaunch
+- Agent2 root `20261028_002827_717d3a` exited after its exact-18 review wave; the lead said it could not run Gradle while the shared lock named A and exited before checkpointing. Recovered/pushed all dirty lane files as WIP `a04d709`.
+- Relaunched from the assigned B worktree as root `20261028_004048_48160d`; an exact-18 continuation wave is accepted with 18 child sessions created. A/C remain active. Recent activity counts: A 10, B children just started, C 12; no 429/503. The lock remains A-owned by text; do not modify it.
+- Open PRs #165, #166 and #171 are on branches distinct from this B lane; left them untouched. #171 is ready for review but is not the Hermes B branch. PR #164 merged. RAM 21.7 GB; no device use.
