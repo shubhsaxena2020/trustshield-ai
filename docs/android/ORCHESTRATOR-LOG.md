@@ -875,3 +875,9 @@ READY FOR PHONE RETEST
 ## PHASE 7 ? 2026-10-28 01:16 IST ? control loop
 - A, B, C roots remain alive. Active-child counts (last 10 minutes): A 10/18, B 3/18, C 9/18, total 22; no 429/503 and no low-child trigger. B continues the registered-payee Result-context gap in its current exact-18 wave; its latest pushed checkpoint remains `6f97974`.
 - Shared Gradle lock still names `trustshield-android-wt/head-g PR165 package B verification`; do not alter it. PR #165 and #166 remain separate drafts and untouched; PR #171 is merged and not phone-ready because no APK artifact was produced. RAM 20.3 GB; no emulator/phone use.
+
+
+## PHASE 7 ? 2026-10-28 01:22 IST ? B recovery and payee-context wave
+- Agent2 root `20261028_010456_5839a4` exited after its exact-18 wave and reported that Result still lacked registered-payee context; the shared Gradle lock prevented verification. Recovered all lane changes as WIP `4c75476`, removed its zero-byte stray file in cleanup `52beede`, and pushed both.
+- Relaunched B in its assigned worktree as `20261028_012028_5bbec1`; an exact-18 wave is active, focused on Result/QR registered-payee wiring and its tests. A 10/18 and C 9/18 have recent activity; B's new children are still starting. Total recent activity is 19; no 429/503 or <12 alarm.
+- Shared Gradle lock remains `trustshield-android-wt/head-g PR165 package B verification`. No lock changes, no device use.
