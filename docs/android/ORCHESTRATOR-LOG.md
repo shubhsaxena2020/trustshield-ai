@@ -741,3 +741,9 @@ READY FOR PHONE RETEST
 ## PHASE 7 — 2026-10-27 22:11 IST — no first-wave dispatch yet
 - New roots remain alive in the three WIP-checkpointed worktrees, but still have zero subagent sessions after roughly 9 minutes: A/B/C `0/18`, total 0. Root sessions show ongoing provider response streams; no `delegate_task` call or 429/503 result is recorded yet. Agent1's first Gradle command is queued behind the direct U2 owner's shared lock; no competing build started.
 - Confirmed the new launch work files already specify the required exact-18 rule. The current delay is lane-lead preflight/provider generation latency before the first delegation, rather than incorrect config or a router rate-limit event. No restart is safe: these roots have not reached a package completion boundary and their WIP is already checkpointed. Continue read-only monitoring and verify each first dispatch at width 18 when it appears.
+
+## PHASE 7 — 2026-10-27 22:16 IST — first 18-wide waves verified
+- New agent1 root `20261027_220224_fea7c0` made one `delegate_task` call at 22:14:55 with exactly 18 tasks; 18 child sessions were created, all active within the last 10 minutes.
+- New agent3 root `20261027_220233_6ef787` made one `delegate_task` call at 22:14:50 with exactly 18 tasks; 18 child sessions were created, all active within the last 10 minutes (15 had already begun model API work at this check).
+- New agent2 root `20261027_220226_c2614c` is still receiving a provider response; no `delegate_task` call or children yet. Total active children is 36/54. No 429/503 evidence. Preserve all roots; no duplicate launch or lane restart.
+- The A/C calls verify the prompt override is working. Keep monitoring agent2 until its first exact-18 dispatch. The direct U2 implementer still owns the Gradle lock; no orchestrator build/device action.
