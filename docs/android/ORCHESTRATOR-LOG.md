@@ -816,3 +816,9 @@ READY FOR PHONE RETEST
 - Agent2 root `20261027_234425_f6683e` exited after its 18-child wave reported the payment-advisory package incomplete (Result wiring gap; prior task targeted a nonexistent `ResultPresenter.kt`). Recovered all lane worktree edits, including `PaymentAdvisoryComposePathTest.kt`, as WIP commit `968a2c3` and pushed to `android/P6-laneB-features`.
 - Relaunch attempt `20261028_000027_6221f0` inherited the main checkout cwd and performed read-only prompt/docs/status inspection only; no child tasks or edits were made there. Stopped it before implementation and relaunched from the assigned B worktree. Correct root `20261028_000056_ed2528` runs in `C:\Users\shubh\trustshield-android-p4\agent2\wt-B-p6` and has dispatched exactly 18 tasks at 00:01:33, correcting integration scope to ResultScreen/ResultUiState. No 429/503.
 - A and C roots remain active in their first 18-task waves. Gradle lock still belongs to A (`android/P7-A-detection RED fixture inventory`); no emulator or phone use. PR #164 is merged. Continue recovery/checkpoint monitoring; the current package is still payment advisory, not ready for a PR.
+
+
+## PHASE 7 ? 2026-10-28 00:05 IST ? control loop
+- All three required Hermes roots remain alive: A `20261027_220224_fea7c0`, B `20261028_000056_ed2528`, C `20261027_220233_6ef787`. Each has one exact-18 accepted wave in progress. Profile-local counts active in the last 10 minutes: A 12, B 3, C 14 (29 total); no 429/503. The low-child alarm (<12 total) is not met.
+- B's current package remains payment advisory. Its resumed wave has dirty in-progress code/tests/docs and is still delegated; no worktree staging or merge. A/C are unchanged and still in their original waves.
+- No newer head directive than 22:05. A owns the Gradle lock; 18.4 GB free RAM. PR #164 merged; no emulator or phone action. Continue to the next control point and act immediately on any lane root exit.
