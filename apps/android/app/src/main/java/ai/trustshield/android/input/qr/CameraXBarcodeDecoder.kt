@@ -105,21 +105,14 @@ internal class ImageProxyFrame(private val proxy: ImageProxy) : FrameSource {
         val planes = proxy.getPlanes()
         if (planes.isEmpty()) throw IllegalStateException("frame-without-luma")
         val plane = planes[0]
-        val width = widthPx
-        val height = heightPx
-        require(width > 0 && height > 0 && width.toLong() * height <= QrLuminanceFrame.MAX_PIXELS)
-        val source = plane.getBuffer().duplicate()
-        val bytes = ByteArray(width * height)
-        val rowStride = plane.getRowStride()
-        val pixelStride = plane.getPixelStride()
-        for (y in 0 until height) {
-            val sourceRow = y * rowStride
-            val destRow = y * width
-            for (x in 0 until width) {
-                bytes[destRow + x] = source.get(sourceRow + x * pixelStride)
-            }
-        }
-        return QrLuminanceFrame(width, height, bytes, rotationDegrees)
+        return QrLuminanceFrame.fromYPlane(
+            width = widthPx,
+            height = heightPx,
+            yPlane = plane.getBuffer(),
+            rowStride = plane.getRowStride(),
+            pixelStride = plane.getPixelStride(),
+            rotationDegrees = rotationDegrees,
+        )
     }
 
     override fun close() {
@@ -242,7 +235,7 @@ class BarcodeDecodeException internal constructor() : Exception()
  *
  * 1. the CameraX analyzer thread owns the `ImageProxy` and hands it in as a [FrameSource] via
  *    [offer];
- * 2. [decode] claims that frame, starts the ML Kit task, and waits for it - the *analysis* thread
+ * 2. [decode] claims that frame, runs the bounded QR decode, and waits for completion - the *analysis* thread
  *    blocks, never the main thread, and `STRATEGY_KEEP_ONLY_LATEST` means the camera simply drops the
  *    frames produced meanwhile;
  * 3. the task's `addOnCompleteListener` is the **single** place the frame is released, for success,
