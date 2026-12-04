@@ -1,11 +1,11 @@
 {
-    "version":  "0.1.0",
-    "downloadUrl":  "https://trustshield-ai-landing-p6.vercel.app/downloads/TrustShield-AI-0.1.0-arm64.apk",
+    "version":  "0.2.2",
+    "downloadUrl":  "https://trustshield-ai-landing-p6.vercel.app/downloads/TrustShield-AI-0.2.2-universal.apk",
     "releasePageUrl":  "https://trustshield-ai-landing-p6.vercel.app/download",
-    "sha256":  "b296e99cf8e994334fb782f538729270958c8fec3dfd1058746b1ba8e1101dcd",
+    "sha256":  "9576f5da80d38eb3d471ac16df35d6888a1d6cca541ac2c17a80b90e0636d945",
     "sha256Placeholder":  "Awaiting the verified APK release",
-    "sizeBytes":  80288923,
+    "sizeBytes":  89786110,
     "sizePlaceholder":  "To be confirmed at release",
     "versionPlaceholder":  "Not published",
-    "minimumAndroidVersion":  "8.0"
+    "minimumAndroidVersion":  "6.0"
 }
