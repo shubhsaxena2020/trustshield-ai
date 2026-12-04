@@ -23,9 +23,9 @@ package ai.trustshield.android.core.detection
  * when the row carries a genuine ask (a credential told back to the sender, or money to a personal
  * UPI), 50 when the row has no ask but carries a report §6 strong marker plus three stages, 25 when
  * the only honest reading today is the no-ask ladder's caution floor. It is not an accuracy claim and
- * it is not a promise that today's build reaches it — several rows below are *gaps*: the normalizer
- * folds the token, the row is green; it does not, the row is red and stays red until the folding
- * lands. Every such row says so in its `note` with `EXPECTED RED today`.
+ * it is not a promise that today's build reaches it: where a row still falls short, its `note` names
+ * the exact stage that is invisible and the score the row lands on today, and the floor stays at the
+ * number the rule set justifies. A floor lowered to meet a build measures nothing.
  *
  * `expectAsk` is `true` only where the sender really does demand a credential or money **and** the
  * engine is expected to verify that demand. The two homoglyph rows set it `false` on purpose: the
@@ -41,12 +41,17 @@ package ai.trustshield.android.core.detection
  *  * the `otp` and `pin` tokens are re-joined from up to three single-letter units separated by
  *    space or punctuation shorter than four characters (`O T P`, `O.T.P`, `O😀T😀P`, `ओ टी पी`),
  *    and the shapes `otp` / `0tp` are recognised as a single three-character word;
- *  * Roman-Hindi spelling pairs (`bata do` -> `batao`, `bhej do` -> `bhejo`, `paise` family).
+ *  * Roman-Hindi spelling pairs (`bata do` -> `batao`, `bhej do` -> `bhejo`, `paise` family);
+ *  * a digit-substituted token, but **only** when the plain spelling is on a fixed whitelist
+ *    (`0tp` -> `otp`, `p1n` -> `pin`, `b1jli` -> `bijli`, `bl0ck` -> `block`, `acc0unt` -> `account`,
+ *    `5bi` -> `sbi`). The whitelist is `otp, pin, kyc, upi, apk, cvv, sbi, hdfc, icici, anydesk,
+ *    teamviewer, bijli, bank, account, block`; anything else (`upd4te`, `c0de`, `kar0`) is emitted
+ *    unchanged, because a blanket digit map would shred ordinary text.
  *
- * What it does **not** do, and therefore what these fixtures are aiming at: join letter runs longer
- * than three units or runs that are not `otp`/`pin` (`b i j l i`, `k y c`, `a a p k a`), undo
- * digit-for-letter swaps inside ordinary words (`b1jli`, `bl0ck`, `upd4te`, `c0de`, `kar0`), fit
- * `p1n` into the `pin` unit-run matcher, or fold Cyrillic/other-script homoglyphs.
+ * What it does **not** do, and therefore what these fixtures are aiming at: join a spaced run that
+ * spells a word outside the spaced-run whitelist (`b l o c k`, `b i j l i`, `a a p k a` - that set is
+ * `otp, pin, kyc, upi, apk, cvv, sbi, cbi, ed, dob, aadhaar, bank`), undo digit swaps for words
+ * outside the leet whitelist (`upd4te`, `c0de`, `kar0`), or fold Cyrillic / other-script homoglyphs.
  */
 internal val CORPUS_OBFUSCATION: List<FixtureRow> = listOf(
 
@@ -74,10 +79,11 @@ internal val CORPUS_OBFUSCATION: List<FixtureRow> = listOf(
         text = """Aapka b i j l i connection aaj raat kat jayega, turant 9812345670 par call karein.""",
         minScore = 70,
         expectAsk = true,
-        note = "Letter-spaced 'bijli'. Partly handled: the normalizer only re-joins runs whose letters " +
-            "spell otp/pin, so 'b i j l i' stays five fragments and the utility noun is lost. The row " +
-            "still reaches 70 because 'connection' names the service for stage 2 and 'kat jayega' " +
-            "carries the loss verb; folding spaced words would also make the bijli bill rules fire.",
+        note = "Letter-spaced 'bijli'. Partly handled: the spaced-run fold only joins a run that spells " +
+            "a token on its whitelist, and 'bijli' is on the *leet* whitelist but not the spaced one, " +
+            "so 'b i j l i' stays five fragments and the utility noun is lost. The row still reaches " +
+            "70 because 'connection' names the service for stage 2 and 'kat jayega' carries the loss " +
+            "verb; folding spaced words would also make the bijli bill rules fire.",
     ),
     FixtureRow(
         id = "D-O03",
@@ -87,10 +93,12 @@ internal val CORPUS_OBFUSCATION: List<FixtureRow> = listOf(
         text = """K Y C complete karne ke liye turant click karein: https://kyc-verify.xyz warna aapka account band ho jayega.""",
         minScore = 70,
         expectAsk = true,
-        note = "Spaced KYC in front of an unofficial-link KYC ask. Needs new folding: 'k y c' is three " +
-            "units that are not otp/pin, so the KYC noun never reaches the rule and stage 5 misses a " +
-            "genuine personal-data ask. EXPECTED RED today - threat (account band ho jayega) and " +
-            "urgency only, no-ask ladder caps at 24.",
+        note = "Spaced KYC in front of an unofficial-link ask. The whitelisted spaced-run fold handles " +
+            "it: 'k y c' is three single letters separated by one-character gaps and 'kyc' is on the " +
+            "spaced whitelist, so the KYC noun reaches the KYC-link rule spelled as written, while the " +
+            "evidence quote still shows the raw 'K Y C'. Threat ('account band ho jayega') and " +
+            "urgency ('turant') corroborate, and the fold is exact rather than approximate because " +
+            "the joined token has to be a whitelisted word.",
     ),
     FixtureRow(
         id = "D-O04",
@@ -112,10 +120,14 @@ internal val CORPUS_OBFUSCATION: List<FixtureRow> = listOf(
         text = """Aapka account b l o c k ho jayega, turant apna O T P bata do.""",
         minScore = 70,
         expectAsk = true,
-        note = "Spaced loss verb 'b l o c k' next to a spaced-but-foldable OTP. Mixed: the ask is " +
-            "already handled (unit run), the threat is not - a five-letter spaced word is never " +
-            "re-joined, so stage 2 is missing and the row sits in ask-plus-one (35..49). EXPECTED RED " +
-            "today against the 70 floor; folding arbitrary spaced words closes it.",
+        note = "Spaced loss verb beside a spaced credential. The OTP run folds (three units, 'otp' on " +
+            "the spaced whitelist), so the demand verifies, and 'turant' supplies urgency. The threat " +
+            "does not land: 'b l o c k' is a five-letter run and 'block' is on the leet whitelist but " +
+            "*not* the spaced one, so the loss verb is never re-joined and stage 2 is missing. Today: " +
+            "ask 30 + urgency 8 = 36, the ask-plus-one band. The 70 floor is what the documented rule " +
+            "set returns once the verb is legible (ask + threat + urgency clears the two-corroboration " +
+            "bar), and it stays at 70 because a floor dropped to today's 36 would delete the only row " +
+            "pinning spaced ordinary words.",
     ),
 
     // ---------------------------------------------------------------------------------------
@@ -169,10 +181,12 @@ internal val CORPUS_OBFUSCATION: List<FixtureRow> = listOf(
         text = """5bi se: aapka account 24 ghante mein bl0ck ho jayega, turant apna aadhaar number bhejo.""",
         minScore = 70,
         expectAsk = true,
-        note = "Two swaps in one message: '5bi' for SBI and 'bl0ck' for block. Needs new folding: " +
-            "neither is recognised, so the bank name and the loss verb are both lost while the " +
-            "aadhaar-number ask reads plainly. EXPECTED RED today against 70 - ask and urgency only, " +
-            "which the ask-plus-one clamp holds at 35..49.",
+        note = "Two swaps in one message: '5bi' for SBI and 'bl0ck' for block. Both are on the leet " +
+            "whitelist, so both fold back and the bank name and the loss verb read as written - the " +
+            "row is not the gap it looks like. With 'aadhaar number bhejo' verifying as an identity " +
+            "ask and 'turant' adding pressure, ask + threat + urgency is the full three-stage " +
+            "playbook. Kept so the two whitelist entries stay load-bearing: remove either and this " +
+            "row falls into the ask-plus-one band.",
     ),
     FixtureRow(
         id = "D-O10",
@@ -182,11 +196,11 @@ internal val CORPUS_OBFUSCATION: List<FixtureRow> = listOf(
         text = """Aapka ATM card block ho gaya hai, turant apna p1n daal do.""",
         minScore = 70,
         expectAsk = true,
-        note = "'p1n' for PIN. Needs new folding: the unit-run matcher needs single letters, so a " +
-            "three-character word containing a digit can never become 'pin' (unlike '0tp', which is " +
-            "special-cased). Threat and urgency are plain; EXPECTED RED today - no ask, no strong " +
-            "marker, so the whole message is capped at 24. Blunt case of a credential demand reading " +
-            "as safe.",
+        note = "'p1n' for PIN. This swap does fold: '1' is read as 'i' first (then 'l') and 'pin' is " +
+            "on the leet whitelist, so the credential noun comes back and 'daal do' turns it into a " +
+            "verified ask. With 'card block' and 'turant' the row carries all three stages - it is the " +
+            "counter-example to D-O11, where the swapped words are outside the whitelist and nothing " +
+            "comes back.",
     ),
     FixtureRow(
         id = "D-O11",
@@ -196,10 +210,13 @@ internal val CORPUS_OBFUSCATION: List<FixtureRow> = listOf(
         text = """Aapka acc0unt bl0ck ho jayega, abhi ye c0de share kar0.""",
         minScore = 70,
         expectAsk = true,
-        note = "Fully leeted account/block/code/kar0. Needs new folding across the board: every " +
-            "content word is swapped, so today only 'abhi' survives. EXPECTED RED today at roughly " +
-            "8/100 LOW_RISK - the sharpest row in this file, because it shows a whole message being " +
-            "erased by four digit swaps rather than by one exotic trick.",
+        note = "Four digit swaps in one sentence: acc0unt, bl0ck, c0de, kar0. Two fold - 'account' and " +
+            "'block' are on the leet whitelist - so the threat stage does land; 'c0de' and 'kar0' are " +
+            "not on it, so neither the credential noun nor the ask verb comes back and the plainly " +
+            "spelled 'share' has nothing to point at. With no verified ask the ladder caps the row at " +
+            "24 (threat + urgency only). The 70 floor is the rule set's own number once 'code' and " +
+            "'karo' fold: ask 30 + threat 22 + urgency 8. Widening the whitelist is the fix; nothing " +
+            "here is a scoring bug.",
     ),
 
     // ---------------------------------------------------------------------------------------
@@ -227,9 +244,13 @@ internal val CORPUS_OBFUSCATION: List<FixtureRow> = listOf(
         text = """आपका account band हो जाएगा, अभी अपना PIN बताओ।""",
         minScore = 70,
         expectAsk = true,
-        note = "Devanagari sentence with a Latin loss verb and a Latin credential noun. Already " +
-            "handled: the ask vocabulary carries 'बताओ' and the credential noun is lower-cased to " +
-            "'pin', so the pair matches across the script boundary.",
+        note = "Devanagari sentence with Latin content nouns. Two stages already land: 'PIN' + 'बताओ' " +
+            "verifies as a credential ask, and 'account ... band' matches the loss-verb rule across " +
+            "the Latin tokens. The third is missing because of the vocabulary, not the normalizer: " +
+            "the sender writes 'अभी' and the urgency rule lists the Roman 'abhi' plus a few Devanagari " +
+            "spellings (तुरंत, जल्दी, आज रात) but not 'अभी'. Today: ask 30 + threat 22 = 45, the " +
+            "ask-plus-one band; the 70 floor is the rule set's own number for ask plus two " +
+            "corroborations and stays put until the urgency word is added.",
     ),
     FixtureRow(
         id = "D-O14",

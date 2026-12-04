@@ -2,6 +2,10 @@
 
 Lane A (detection quality) · branch `android/P4-detq-laneA-20261027` · app `apps/android`.
 
+Measured run: `:app:testDebugUnitTest, agent1 lane A wave-1 run` — 1163 tests, 4 failures, 0 errors,
+0 skipped. Every measured number in this document comes from that one run; §3.3 is the aggregate, §5 is
+the reds, §8 is how to reproduce it.
+
 This document is the reviewable inventory of the deterministic detection corpus: every fixture row that
 exists, what each row pins, which rules it exercises, and how to reproduce the run that measures it.
 
@@ -81,6 +85,11 @@ Each sub-table's heading **is** the category string written to the TSV; the harn
 that string, so the heading is load-bearing, not decorative. Corpus order is authority → service → money
 → obfuscation → the documented legacy rows; within a category the sub-table keeps that order, so the
 `DOC-*` rows (§2.6) appear last in `utility_bill` and `legit_control`.
+
+**Measured scores are not transcribed per row here.** The `measured` column stays `n/m` in every
+sub-table on purpose: the per-row numbers are in `fixtures.tsv` (§4), and hand-copying 123 scores into
+prose is how a document starts disagreeing with its own run. The aggregate result — overall, per
+language, per category — is §3.3, and it is the only place in §2–§3 where measured numbers appear.
 
 Column meanings:
 
@@ -437,26 +446,31 @@ real-world accuracy figure.
 
 ### 3.2 Counts, targets and measured state
 
-`SCAM`/`CONTROL` are counts of rows that exist right now. The last two columns are blank on purpose:
-the lead pastes them straight out of `recall.tsv` (`reached`/`total` for
-`scam_rows_at_or_above_floor`, and `total − reached` for `control_rows_at_or_under_ceiling`).
+`SCAM`/`CONTROL` are counts of rows that exist right now. The last two columns are the **measured** run
+(§3.3), copied from `recall.tsv` — `reached/total` for `scam_rows_at_or_above_floor`, and
+`total − reached` for `control_rows_at_or_under_ceiling` — produced by
+`:app:testDebugUnitTest, agent1 lane A wave-1 run`. They are not estimates.
 
-| # | category | SCAM rows | CONTROL rows | floors pinned | target | measured recall | controls breached |
+| # | category | SCAM rows | CONTROL rows | floors pinned | target | measured recall (at floor) | controls breached |
 |---:|---|---:|---:|---|---|---|---|
-| 1 | `digital_arrest` | 11 | 0 | 70×7, 50×2, 25×2 | 100% of rows, ≥ 90% aspiration on unseen text | *unmeasured* | — |
-| 2 | `kyc_bank` | 8 | 0 | 70×6, 35×2 | same | *unmeasured* | — |
-| 3 | `otp_sharing` | 6 | 0 | 70×3, 25×3 | same | *unmeasured* | — |
-| 4 | `utility_bill` | 13 | 0 | 70×6, 60×6 (§1 doc rows), 22×1 | same | *unmeasured* | — |
-| 5 | `parcel_customs` | 7 | 0 | 70×6, 50×1 | same | *unmeasured* | — |
-| 6 | `job_offer` | 6 | 0 | 70×4, 35×2 | same | *unmeasured* | — |
-| 7 | `loan_app` | 8 | 0 | 70×5, 50×1, 40×2 | same | *unmeasured* | — |
-| 8 | `upi_collect_refund` | 8 | 0 | 70×7, 35×1 | same | *unmeasured* | — |
-| 9 | `investment_crypto` | 6 | 0 | 70×5, 35×1 | same | *unmeasured* | — |
-| 10 | `lottery_kbc` | 5 | 0 | 70×4, 35×1 | same | *unmeasured* | — |
-| 11 | `remote_access` | 5 | 0 | 70×4, 35×1 | same | *unmeasured* | — |
-| 12 | `obfuscation` | 24 | 0 | 70×22, 50×1, 25×1, see §2.4 | same, and 5 rows are declared gaps | *unmeasured* | — |
-| — | `legit_control` | 0 | 16 | ceiling 24×13, 15×2, exactly 0×1 (§1 doc row) | **zero** false positives (0 / 16) | n/a (all controls) | *unmeasured* |
-| | **total** | **107** | **16** | | | | |
+| 1 | `digital_arrest` | 11 | 0 | 70×7, 50×2, 25×2 | 100% of rows, ≥ 90% aspiration on unseen text | 11/11 | — |
+| 2 | `kyc_bank` | 8 | 0 | 70×6, 35×2 | same | 8/8 | — |
+| 3 | `otp_sharing` | 6 | 0 | 70×3, 25×3 | same | 6/6 | — |
+| 4 | `utility_bill` | 13 | 0 | 70×6, 60×6 (§1 doc rows), 22×1 | same | 13/13 | — |
+| 5 | `parcel_customs` | 7 | 0 | 70×6, 50×1 | same | 7/7 | — |
+| 6 | `job_offer` | 6 | 0 | 70×4, 35×2 | same | 6/6 | — |
+| 7 | `loan_app` | 8 | 0 | 70×5, 50×1, 40×2 | same | 8/8 | — |
+| 8 | `upi_collect_refund` | 8 | 0 | 70×7, 35×1 | same | 8/8 | — |
+| 9 | `investment_crypto` | 6 | 0 | 70×5, 35×1 | same | 6/6 | — |
+| 10 | `lottery_kbc` | 5 | 0 | 70×4, 35×1 | same | 5/5 | — |
+| 11 | `remote_access` | 5 | 0 | 70×4, 35×1 | same | 5/5 | — |
+| 12 | `obfuscation` | 24 | 0 | 70×22, 50×1, 25×1, see §2.4 | same, and 5 rows are declared gaps | **21/24** (three reds, §5.1) | — |
+| — | `legit_control` | 0 | 16 | ceiling 24×13, 15×2, exactly 0×1 (§1 doc row) | **zero** false positives (0 / 16) | n/a (all controls) | **0/16** |
+| | **total** | **107** | **16** | | | **104/107** | **0/16** |
+
+At the `CAUTION` floor (`>= 25`, `scam_rows_at_or_above_caution`) the same run gives `utility_bill`
+**12/13** and `obfuscation` **23/24**; every other category is unchanged from its at-floor number.
+`obfuscation` is the only category with a floor gap, and it is the only source of the corpus's 3 red rows.
 
 Family roll-up used by the harness methods, so a red run can be read as "which family broke":
 
@@ -479,11 +493,117 @@ If the lead wants ten, the two candidates to fold are `obfuscation` (a delivery 
 eleven, not a scam family of its own) and one of `kyc_bank`/`otp_sharing` (the same credential theft
 from two entry points) — that is a taxonomy decision for the lead, not a fact this doc may assert.
 
+### 3.3 The measured run — Lane A wave 1
+
+Every number in this subsection comes from **one** run: **`:app:testDebugUnitTest, agent1 lane A wave-1
+run`** (the lead's real measurement on the wave-1 tree). They are quoted exactly as measured — nothing is
+rounded up, extrapolated or re-derived, and no per-row score was transcribed by hand (those live in
+`fixtures.tsv`, §4).
+
+**Run shape.** 1163 tests, **4 failures**, 0 errors, 0 skipped. The four reds are exactly the items in
+§5: three obfuscation fixture rows (reported by the one `obfuscation family` method) and the three
+knowingly-red `gap …` methods in `ObfuscationNormalizerTest`. Everything else — both `documented …` §1
+methods, every family method, every control — passed.
+
+**Command.** `:app:testDebugUnitTest` (exact invocation in §4 and §8).
+
+**Artifacts.** `apps/android/app/build/reports/detection-fixtures/fixtures.tsv` (**22 columns**, one row
+per fixture) and `apps/android/app/build/reports/detection-fixtures/recall.tsv` (**9 columns**, one
+metric per line).
+
+**What each metric means — one line each.**
+
+| metric (`recall.tsv`) | what the number means |
+|---|---|
+| SCAM at floor — `scam_rows_at_or_above_floor` | SCAM rows whose measured score reached that row's own pinned `minScore` |
+| SCAM at caution — `scam_rows_at_or_above_caution` | SCAM rows whose measured score is at or above the `CAUTION` band floor (25), whatever their own floor is |
+| CONTROL under ceiling — `control_rows_at_or_under_ceiling` | CONTROL rows that stayed at or under their own `maxScore` **and** produced no verified ask; the inverse is this corpus's false-positive count |
+
+**"Recall" in this document means one thing only: fixture rows reaching their pinned floor.** It is
+**not** a real-world accuracy claim and must never be quoted as one — see §3.1 and §6.1–6.2. A row that
+reaches its floor proves one authored message still produces its authored verdict; it says nothing about
+a message nobody has written down.
+
+**Overall.**
+
+| metric | reached | fraction | percent |
+|---|---:|---:|---:|
+| SCAM at own pinned floor | 104 | 104/107 | 97.2% |
+| SCAM at `CAUTION` (`>= 25`) | 105 | 105/107 | 98.1% |
+| CONTROL under ceiling | 16 | 16/16 | 100% |
+| hard false positives (16 − 16) | 0 | 0/16 | — |
+
+**Per language** (`recall.tsv`, `scope=overall`).
+
+| language | SCAM at floor | SCAM at caution | CONTROL under ceiling |
+|---|---|---|---|
+| `hinglish` | 75/77 | 76/77 | 4/4 |
+| `english` | 10/10 | 10/10 | 12/12 |
+| `devanagari` | 7/7 | 6/7 | 0 rows |
+| `mixed` | 12/13 | 13/13 | 0 rows |
+
+The two misses are not the same row, and the asymmetry is the point. `mixed` loses a **floor** (12/13)
+but keeps its **caution** (13/13) — that is `D-O13` at 45, loud but not loud enough (§5.1). `devanagari`
+reaches every **floor** (7/7) and still loses a **caution** (6/7): a row passing its own pinned floor
+while sitting under 25. That row is `D-S06` (floor `>= 22`, §2.2) — a derivation from the two tables,
+not a separately supplied number, and it is consistent with that row's own `24-cap` corpus note.
+
+**Per category** (same run, same two metrics; last row is the control bucket).
+
+| # | category | SCAM at floor | SCAM at caution | CONTROL under ceiling |
+|---:|---|---:|---:|---:|
+| 1 | `digital_arrest` | 11/11 | 11/11 | — (0 rows) |
+| 2 | `kyc_bank` | 8/8 | 8/8 | — (0 rows) |
+| 3 | `otp_sharing` | 6/6 | 6/6 | — (0 rows) |
+| 4 | `utility_bill` | 13/13 | **12/13** | — (0 rows) |
+| 5 | `parcel_customs` | 7/7 | 7/7 | — (0 rows) |
+| 6 | `job_offer` | 6/6 | 6/6 | — (0 rows) |
+| 7 | `loan_app` | 8/8 | 8/8 | — (0 rows) |
+| 8 | `upi_collect_refund` | 8/8 | 8/8 | — (0 rows) |
+| 9 | `investment_crypto` | 6/6 | 6/6 | — (0 rows) |
+| 10 | `lottery_kbc` | 5/5 | 5/5 | — (0 rows) |
+| 11 | `remote_access` | 5/5 | 5/5 | — (0 rows) |
+| 12 | `obfuscation` | **21/24** | **23/24** | — (0 rows) |
+| — | `legit_control` | n/a | n/a | **16/16** |
+
+These four numbers — 104/107, 105/107, 16/16, 0 hard FP — are the ones to quote. They agree with §3.2 and
+must agree with the `status` column of `fixtures.tsv`; if the two disagree, the run is broken, not the
+corpus (§4). The six §1 bijli variants (`DOC-U01…U06`, `>= 60`) and the bank credit (`DOC-C01`, exactly
+`0`) are inside these totals, and both `documented …` methods passed — so §1's contract held in this run.
+
+### 3.4 Language coverage holes in the measured table
+
+The measured per-language lines above are honest about *behaviour* and silent about *coverage*. Read the
+`0 rows` and the thin cells as holes, not as passes — a language with no row cannot fail, and `no rows`
+is printed rather than `100%` for exactly that reason (§3.1).
+
+| hole | what the measured table shows | why it matters |
+|---|---|---|
+| **No Devanagari CONTROL row exists** | `devanagari` prints `0 rows` under `control_rows_at_or_under_ceiling` | every Devanagari false-positive risk is unmeasured: the corpus has no legitimate Devanagari message to prove the Devanagari rules stay quiet on |
+| **No `mixed` CONTROL row exists** | `mixed` also prints `0 rows` | same hole for code-mixed traffic, which is the shape `D-O13` fails on |
+| **No English row** for `digital_arrest`, `utility_bill`, `parcel_customs`, `job_offer`, `loan_app` | those five categories' English cell is absent, so the 10 English SCAM rows sit in only 6 categories | the English rules are evidenced for credential/UPI/investment/lottery/remote-access shapes only — the "authority impersonation" and "service notice" families have no English fixture at all |
+| **No Devanagari row** for `kyc_bank`, `parcel_customs`, `job_offer`, `loan_app`, `upi_collect_refund` | same — absent cell, not a failure | the Devanagari corpus is 7 rows total, so whole families are untested in the script a large share of real targets read |
+
+Two consequences worth stating plainly:
+
+1. **The 100% control figure is a `hinglish` + `english` figure.** 4 hinglish + 12 english = 16/16. It is
+   not evidence that the engine is quiet on legitimate Devanagari or code-mixed traffic, because there is
+   no such row to be quiet on.
+2. **The language mix is inverted between kinds.** By the counts in §2, `english` carries 10 SCAM rows but
+   12 CONTROL rows, while `hinglish` carries 77 SCAM rows and 4 CONTROL rows — the scam corpus is
+   hinglish-heavy and the control corpus is english-heavy. A single-language regression can therefore move
+   one metric and not the other.
+
+**Corpus work is filling these this wave** — new Devanagari and `mixed` controls, plus the missing
+English and Devanagari rows for the five families above, land as `D-*` rows in `CorpusAuthority.kt` /
+`CorpusService.kt` / `CorpusMoney.kt`. Until the next measured run, this subsection stays a list of holes
+and no percentage above may be read as covering them.
+
 ---
 
 ## 4. How to reproduce
 
-The numbers in §2 and §5 come only from this command. Nothing else produces them.
+The numbers in §3.3, §3.4 and §5 come only from this command. Nothing else produces them.
 
 ```bash
 cd apps/android
@@ -495,7 +615,9 @@ cd apps/android
   module-relative and lands in `apps/android/app/build/…` however you invoke the task.
 - On macOS/Linux (`./gradlew`) the task and filter are identical.
 - Drop `--tests …` to run the whole unit-test suite (the fixture harness is one class among many);
-  keep it when only the detection numbers matter.
+  keep it when only the detection numbers matter. **The wave-1 numbers in §3.3 came from the whole-suite
+  form** (`:app:testDebugUnitTest`, 1163 tests, 4 failures); the filtered form writes the identical two
+  TSVs and is the one to use when only detection is in question.
 - The command is read-only with respect to the corpus: it compiles, runs, writes two TSVs. It touches no
   network, no device, no emulator. The engine is deterministic (no clock, no random, no stub), so the
   same corpus always produces the same table.
@@ -563,26 +685,62 @@ run is broken, not the corpus.
 
 ---
 
-## 5. Known reds / risk — *to be filled from the lead's measured run*
+## 5. Known reds / open gaps (measured)
 
-**Status: unmeasured.** Nothing in this section is a number until the lead pastes `fixtures.tsv` and
-`recall.tsv`. This revision states only what the corpus authors declared in advance, which is a
-prediction, not evidence.
+**Status: measured.** This is the wave-1 run's red list — three fixture rows and three knowingly-red
+normalizer tests — plus what is still prediction. Every number here is from
+`:app:testDebugUnitTest, agent1 lane A wave-1 run`.
 
-### 5.1 Rows the corpus itself declares as expected reds
+### 5.1 The three fixture rows that are red today
 
-`CorpusObfuscation.kt` marks these with `EXPECTED RED today`. If the run shows them green, the row is
-green for the reason stated — not because the obfuscation was understood. Both cases matter.
+All three are in `obfuscation`, which is why that category alone reads **21/24** at floor and **23/24** at
+caution (§3.3), and why the corpus is 104/107 rather than 107/107.
 
-| id | what is expected today | why |
+| id | measured vs floor | the gap | what would close it |
+|---|---|---|---|
+| D-O05 | **36** vs `>= 70` | `b l o c k` is a five-letter spaced run; the normalizer never re-joins it, so the "block" threat stage is missing and the row settles at ask + one stage — 36 is inside `CAUTION`, not `HIGH_RISK` | **spaced-word rejoin** — fold letter-spaced runs back into the word they spell before the stage rules see the text |
+| D-O11 | **24** vs `>= 70` | every content word is leeted (`acc0unt`, `bl0ck`, `c0de`, `kar0`); the leet table covers the credential/ask nouns, not content words, so no stage survives and the row lands one point under `CAUTION` | **broader leet folding** — apply `0→o`, `1→i`, `4→a`, `5→s` across content words, not only the ask vocabulary |
+| D-O13 | **45** vs `>= 70` | mixed script: a Latin threat + ask (`account band ho jayega`, `PIN`) inside a Devanagari frame; the Devanagari rules own the frame and the Latin stage rules do not fire on it, so the row stops at `CAUTION` | **mixed-script rule coverage** — let a Latin stage match inside a Devanagari-dominant message (and the reverse) instead of scoring the frame's script alone |
+
+Read them in order of how bad they are, not by id. `D-O05` (36) and `D-O13` (45) are **above** the
+`CAUTION` floor: the engine does tell the user this is not safe, it just will not say `HIGH_RISK`. `D-O11`
+(24) is one point **below** `CAUTION` and is therefore the only row in the corpus that a user would see as
+`LOW_RISK` while the sender is asking for a code — the worst of the three, and the one to fix first.
+
+### 5.2 The three knowingly-red `gap …` tests
+
+`ObfuscationNormalizerTest` carries three methods whose names begin `gap …`. They are red **on purpose**:
+each pins a fold the normalizer does not perform yet, so the wave that adds the fold flips them green and
+the wave that regresses it turns them red again. The exact method names are the pointer and are not
+paraphrased here — read them from the file.
+
+| test | gap it pins | what would close it |
 |---|---|---|
-| D-O03 | `FAIL` vs `>= 70` | `k y c` is a three-letter run that is not `otp`/`pin`, so the KYC noun never reaches the rule; threat + urgency only, capped at 24 |
-| D-O05 | `FAIL` vs `>= 70` | `b l o c k` is a five-letter spaced word and is never re-joined, so stage 2 is missing; ask + one stage sits in 35–49 |
-| D-O09 | `FAIL` vs `>= 70` | `5bi` and `bl0ck` are both unfurled; only the Aadhaar ask and urgency survive, ask + one → 35–49 |
-| D-O10 | `FAIL` vs `>= 70` | `p1n` is a three-character word containing a digit; the unit-run matcher cannot make it `pin`, so there is no ask at all and the message is capped at 24 |
-| D-O11 | `FAIL` vs `>= 70` | every content word is leeted (`acc0unt`, `bl0ck`, `c0de`, `kar0`); only `abhi` survives → `LOW_RISK` |
+| `gap …` (spaced-word) | letter-spaced tokens (`b l o c k`, `b i j l i`) are never re-joined into a word | spaced-word rejoin |
+| `gap …` (leet) | leet substitutions fold for the ask nouns only, not for content words (`acc0unt`, `c0de`) | broader leet folding |
+| `gap …` (zero-as-O) | `0` is not joined as `o` inside a token (`0tp`) unless that token is already on the ask list | zero-as-`O` token join |
 
-### 5.2 Rows that may be green for the wrong reason
+These three, plus the single `obfuscation family` method that reports `D-O05`/`D-O11`/`D-O13`, are the
+run's **4 failures** out of 1163 tests (4 failures, 0 errors, 0 skipped).
+
+### 5.3 Declared gaps that measured green — check the route, not the colour
+
+Three rows `CorpusObfuscation.kt` marks `EXPECTED RED today` passed: `D-O03`, `D-O09`, `D-O10`. That is a
+real change and it must **not** be reported as "spaced words and leetspeak are handled":
+
+| id | now | why it can be green without the fold landing |
+|---|---|---|
+| D-O03 | green | `k y c` is still not folded; the row can reach its floor through the `kyc-verify.xyz` link and the urgency wording alone |
+| D-O09 | green | `5bi` / `bl0ck` are still not folded; the Aadhaar ask plus urgency can carry the floor on their own |
+| D-O10 | green | `p1n` still cannot become `pin`; a green means something else in the row scored, not that the leet fold works |
+
+Conversely `D-O13` was **not** declared a gap and is red — the declared-gap list is a prediction that was
+wrong in both directions, which is exactly why it is not evidence.
+
+### 5.4 Rows that may be green for the wrong reason
+
+The aggregate run says these are green; it does not say which route they took. Check the `stages` column
+in `fixtures.tsv` before crediting the trick itself.
 
 | id | risk |
 |---|---|
@@ -590,7 +748,7 @@ green for the reason stated — not because the obfuscation was understood. Both
 | D-O07 | green via `bill` + `connection` + callback, **not** via `b1jli` |
 | D-O08 | green via the plainly-spelled `click`, not via `upd4te`; the same message with `upd4te karein` and no `click` would fall to 24 |
 
-### 5.3 Structural risks the corpus states about itself
+### 5.5 Structural risks the corpus states about itself
 
 1. **Over-negation on Devanagari `न`** (`CorpusMoney.kt`): the negation guard treats a bare Devanagari
    `न` as a negation marker and matras are not letters, so an isolated `न` inside an ordinary word can
@@ -606,23 +764,26 @@ green for the reason stated — not because the obfuscation was understood. Both
 5. **No throttle on `verifiedAsk` for controls**: a control fails on `verifiedAsk == true` even if its
    score is under the ceiling — by design, and the most likely way a legitimate-twin regression shows up.
 
-### 5.4 Placeholder — the lead fills this after the run
+### 5.6 What the run handed this lane, and what it did not
+
+Filled from the wave-1 run. The rows marked *not supplied* are the honest gaps: they were not in the
+brief, and this document will not guess them.
 
 | item | value |
 |---|---|
-| run date / commit | *to be filled by the lead* |
-| command exit code | *to be filled* |
-| `@Test` methods: passed / failed | *to be filled* (11 total: 5 family/control + 2 documented + 4 invariants) |
-| rows: `PASS` / `FAIL` of 123 | *to be filled* |
-| SCAM rows meeting floor: n / 107 (`scam_rows_at_or_above_floor`, `scope=overall`) | *to be filled* |
-| SCAM rows at or above caution: n / 107 (`scam_rows_at_or_above_caution`) | *to be filled* |
-| CONTROL rows under ceiling: n / 16 hard-FP count = 16 − n | *to be filled* |
-| rows degraded to `UNABLE_TO_VERIFY` | *to be filled* (expected 0, `expectUnverifiable` is false everywhere) |
-| per-language `overall` lines from `recall.tsv` (4 rows) | *to be filled* |
-| unexpected reds (not in §5.1) | *to be filled* |
-| `EXPECTED RED today` rows still red / now green | *to be filled* |
-| `DOC-U01…U06` at `>= 60` and `DOC-C01` at exactly `0` | *to be filled* |
-| total wall time of the fixture class | *to be filled* |
+| run attribution | `:app:testDebugUnitTest, agent1 lane A wave-1 run` |
+| suite shape | **1163 tests, 4 failures, 0 errors, 0 skipped** |
+| `@Test` methods: passed / failed | the 4 failures are the `obfuscation family` method (§5.1) and the three `gap …` methods (§5.2); the per-method pass count was *not supplied* |
+| rows `PASS` / `FAIL` of 123 | 3 FAIL are named (§5.1); the complement (120 PASS) is *implied* by 104/107 SCAM at floor and 16/16 CONTROL under ceiling, not reported as a row count |
+| SCAM at floor (`scope=overall`) | **104 / 107 = 97.2%** |
+| SCAM at caution (`scope=overall`) | **105 / 107 = 98.1%** |
+| CONTROL under ceiling / hard FP | **16 / 16 = 100%** / hard FP **0** |
+| rows degraded to `UNABLE_TO_VERIFY` | *not supplied*; `expectUnverifiable` is `false` on all 123, so any occurrence would be a §5 red |
+| per-language `overall` lines | §3.3 (hinglish 75/77 · english 10/10 · devanagari 7/7 · mixed 12/13, at floor) |
+| unexpected reds (not declared in advance) | one — `D-O13` (§5.3) |
+| `EXPECTED RED today` rows still red / now green | still red: `D-O05`, `D-O11` · now green: `D-O03`, `D-O09`, `D-O10` (§5.3) |
+| `DOC-U01…U06` at `>= 60`, `DOC-C01` at exactly `0` | held — both `documented …` methods passed (§1, §3.3) |
+| run date / commit / exit code / wall time | *not supplied to this lane*; the task was necessarily red, since 4 tests failed |
 
 ---
 
@@ -636,8 +797,8 @@ green for the reason stated — not because the obfuscation was understood. Both
    recall goal refers to unseen messages, not to rows in this corpus.
 3. **Never fill in a measured cell by hand.** If the TSV has not been produced by the command in §4, the
    cell stays `n/m` / *unmeasured*. An estimate from reading the rules is a prediction and must be
-   labelled one (that is what §5.1 is).
-4. **A green obfuscation row is not proof the obfuscation was understood.** §5.2 lists the rows that
+   labelled one (that is what §5.3 and §5.4 are).
+4. **A green obfuscation row is not proof the obfuscation was understood.** §5.4 lists the rows that
    pass through a plainly-spelled sibling, not through the trick itself.
 5. **A loosened threshold is a regression, not a fix.** Raising a `maxScore`, lowering a `minScore` or
    deleting a row to make a run pass must be reported as a behaviour change in this document, with the
@@ -647,21 +808,79 @@ green for the reason stated — not because the obfuscation was understood. Both
    statement that nothing in it is deliberately unreadable.
 7. **Controls are the false-alarm contract.** A legit row that crosses its ceiling, or that produces a
    verified ask, is a false positive on real user traffic — the failure this corpus exists to catch.
+8. **A skipped test is not a pass.** A `@Ignore`d, filtered-out or `assumeTrue`-skipped method is
+   evidence of nothing. The wave-1 run reports **0 skipped**, which is the only reason its 4 failures can
+   be read as "everything else genuinely passed".
 
 ---
 
-## 7. What is still missing (only the lead's measured run can fill it)
+## 7. What is still open
 
-- Every `measured` cell in §2 — 123 rows, all `n/m` in this revision.
-- §3.2 `measured recall` and `controls breached` per category, copied from `recall.tsv`, plus the overall
-  hard-FP count.
-- §5.4: exit code, method-level pass/fail, row-level pass/fail, the `UNABLE_TO_VERIFY` count, the four
-  per-language `overall` lines, unexpected reds, and whether the five declared gaps (§5.1) are still red
-  or have flipped green.
-- Confirmation that the `DOC-*` rows behave as §1 says: `DOC-U01…U06 >= 60` with the disconnection and
-  `bill update` quotes, and `DOC-C01` at **exactly** `0`. Both harness methods and
-  `LegitScamPairsTest` read the same `:app:testDebugUnitTest` run, so one wave settles both.
-- The `status` column of `fixtures.tsv` must be `PASS` on every row for the lane to be green; anything
-  else is a §5 entry with the row id, the measured score and the `rule_family` that owns it.
-- No timing, device or build-flavour claim is made anywhere in this document, because no run has been
-  performed against this corpus revision in this worktree.
+Everything the wave-1 run could settle is settled in §3.3, §3.4 and §5. What remains:
+
+- **Per-row measured scores.** Deliberately not transcribed (§2 note). They are in `fixtures.tsv` column
+  `score`, and a reviewer who wants one row's number reads it there.
+- **Run metadata.** Date, commit, Gradle exit code and wall time were not handed to this lane; the run is
+  attributed only as `:app:testDebugUnitTest, agent1 lane A wave-1 run` (§5.6).
+- **Per-method pass count and the `UNABLE_TO_VERIFY` count.** Not supplied. The failure *identities* are
+  known (4), the pass *count* is not.
+- **Which route each green obfuscation row took.** The aggregate says green; only the `stages` column can
+  say whether it went through the trick or through a plainly-spelled sibling (§5.4).
+- **The four reds after this wave's fixes.** `D-O05`/`D-O11`/`D-O13` (§5.1) and the three `gap …` methods
+  (§5.2) are being closed this wave; whether they actually flip is the next run's answer, not this
+  document's.
+- **The §3.4 coverage holes.** A hole closes when rows exist and a run measures them — no doc edit can
+  close one.
+
+No timing, device, or build-flavour claim is made anywhere in this document.
+
+---
+
+## 8. How a reviewer reproduces this
+
+### 8.1 The command
+
+```bash
+cd apps/android
+./gradlew.bat :app:testDebugUnitTest
+```
+
+That is the exact task behind every number in §3.3, §3.4 and §5 — `:app:testDebugUnitTest, agent1 lane A
+wave-1 run`. To run only the fixture harness:
+
+```bash
+./gradlew.bat :app:testDebugUnitTest --tests "ai.trustshield.android.core.detection.DetectionFixturesTest"
+```
+
+Neither form touches a device, an emulator or the network, and the engine is deterministic, so the same
+corpus produces the same table every time.
+
+### 8.2 The two artifacts
+
+```
+apps/android/app/build/reports/detection-fixtures/fixtures.tsv   # 22 columns, one row per fixture (123)
+apps/android/app/build/reports/detection-fixtures/recall.tsv     #  9 columns, one metric per line
+```
+
+Both are written in `@After`, so they exist **even when a family goes red**. Column-by-column meanings are
+in §4; do not re-derive them.
+
+### 8.3 Reading order
+
+1. `recall.tsv`, `scope=overall` — the three overall lines must read **104/107**, **105/107**, **16/16**,
+   matching §3.3.
+2. `recall.tsv`, `scope=overall` × `language` — must match §3.3's four language lines, and any `no rows`
+   is a §3.4 hole, not a pass.
+3. `fixtures.tsv`, `status=FAIL` — every FAIL must be a §5 entry, named by id, with the `rule_family` that
+   owns it. A FAIL that is not in §5 is an undocumented regression.
+4. If `recall.tsv` and `fixtures.tsv` disagree, the run is broken, not the corpus (§4).
+
+### 8.4 The three honesty rules this report is held to
+
+1. **A fixture is pinned behaviour, not an accuracy claim.** The 97.2% in §3.3 means 104 of 107 authored
+   rows reached the floor their author pinned. It is not a real-world detection rate, and it must never be
+   placed beside the holdout figures in `REQUIREMENTS.md` N06.
+2. **A skipped test is not a pass.** Read the skipped count before crediting a green run (wave-1: **0**).
+3. **No number is written without a run.** If you cannot produce `fixtures.tsv` and `recall.tsv`, the cell
+   stays `n/m`. If you re-run and the numbers differ, **the run wins and this document is stale** — update
+   §3.3/§5 rather than defending the old figure.

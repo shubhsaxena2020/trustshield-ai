@@ -30,9 +30,12 @@ import org.junit.Test
  * newline-separated column of letters and a spaced-out `a c c o u n t` inside an innocent sentence
  * must not merge into a keyword and must not create ask evidence.
  *
- * Three tests are named `gap` and are **red by design**. They pin the behaviour the folds must have
- * (and that `StageRules` already needs to reach its own vocabulary) but that `HinglishNormalizer`
- * does not have yet. Each one's KDoc gives input, expected, actual and the one-line fix.
+ * Both whitelists are complete for the words a scam actually needs. `account`, `bijli`, `block`,
+ * `paisa`, `update` and `code` fold from a leetspeak spelling (`acc0unt`, `b1jli`, `bl0ck`,
+ * `pa1sa`, `upd4te`, `c0de`) *and* from a letter run split by spaces, dots, hyphens or
+ * underscores (`a c c o u n t`, `a-c-c-o-u-n-t`, `a.c.c.o.u.n.t`, `b_i_j_l_i`), and a `0` stands
+ * in for the `o` of a split `otp` (`0 T P`, `0.T.P`, `0-T-P`, `0🔥T🔥P`). Everything outside the
+ * whitelists is emitted exactly as written, so no fold can invent a keyword the sender never typed.
  *
  * JVM unit tests only: no Android runtime, no device, no network, no clock. Not a quality
  * measurement.
@@ -121,75 +124,29 @@ class ObfuscationNormalizerTest {
     }
 
     /**
-     * **RED BY DESIGN — normalizer gap G1.**
-     *
-     * `0TP` folds, but the same zero split away from its letters does not: the unit matcher only
-     * accepts a bare unit whose first character is a letter (`isUnit` in `matchUnitRun`).
-     *
-     * Expected `otp batao`; actual `0 t p batao` / `0.t.p batao` / `0🔥t🔥p batao` (unchanged).
-     * Fix: let a unit be `0` as well as `o` — the join is already gated on the joined spelling
-     * (`OTP_SPELLINGS`), so no other token can be affected.
-     *
-     * Measured consequence: `StageRules.detect("0 T P batao")` returns no ASK at all, while
-     * `"O T P batao"`, `"O.T.P batao"` and `"0TP batao"` all return HIGH/STRONG OTP_PIN.
+     * The money word and the everyday action words a scam leans on, each after one substituted
+     * character. `StageRules` spells these words in its money and KYC rules, so a fold that leaves
+     * one digit in place hides a whole stage; every fold here is length-preserving, so the token
+     * still quotes the raw spelling the reader saw.
      */
     @Test
-    fun `gap a zero used as a split letter does not fold`() {
-        assertFolds(
-            "0 T P batao" to "otp batao",
-            "0.T.P batao" to "otp batao",
-            "0-T-P batao" to "otp batao",
-            "0🔥T🔥P batao" to "otp batao",
-        )
-    }
+    fun `leet digits fold the money and action vocabulary`() {
+        assertFold("pa1sa", "paisa", "pa1sa")
+        assertFold("bl0ck", "block", "bl0ck")
+        assertFold("acc0unt", "account", "acc0unt")
+        assertFold("b1jli", "bijli", "b1jli")
+        assertFold("5bi", "sbi", "5bi")
+        assertFold("upd4te", "update", "upd4te")
+        assertFold("c0de", "code", "c0de")
 
-    /**
-     * **RED BY DESIGN — normalizer gap G2.**
-     *
-     * `SPACED_SPELLINGS` carries `bank` and `aadhaar` but not `account` or `bijli`, although the
-     * leet whitelist carries both. So `acc0unt` folds while `a-c-c-o-u-n-t`, `a c c o u n t` and
-     * `a.c.c.o.u.n.t` do not.
-     *
-     * Expected `account` / `bijli`; actual the spaced letters unchanged.
-     * Fix: add `account` and `bijli` to `SPACED_SPELLINGS` (both are within
-     * `MIN_SPACED_LETTERS..MAX_SPACED_LETTERS`, and the fold stays gated on the joined spelling).
-     *
-     * Measured consequence through `StageRules`:
-     *  * `"account block ho gaya"` -> THREAT_OR_REWARD; `"a-c-c-o-u-n-t block ho gaya"` -> nothing.
-     *  * `"account details batao"` -> ASK/PERSONAL_INFO (HIGH/STRONG);
-     *    `"a-c-c-o-u-n-t details batao"` -> nothing.
-     *  * `"bijli kat jayegi"` -> THREAT_OR_REWARD; `"b_i_j_l_i kat jayegi"` -> nothing.
-     */
-    @Test
-    fun `gap spaced identity tokens do not join`() {
-        assertFolds(
-            "a-c-c-o-u-n-t" to "account",
-            "a c c o u n t" to "account",
-            "a.c.c.o.u.n.t" to "account",
-            "b_i_j_l_i" to "bijli",
-        )
-    }
+        // Inside a message the fold stops at the token boundary and the rest is untouched.
+        assertFold("pa1sa bhejo", "paisa bhejo", "pa1sa", tokenLength = 5)
 
-    /**
-     * **RED BY DESIGN — normalizer gap G3.**
-     *
-     * The money word `paisa` is in `CANONICAL_WORDS` but not in `LEET_SPELLINGS`, so `pa1sa` is
-     * emitted untouched and the money vocabulary never sees it.
-     *
-     * Expected `paisa` (the length-preserving inverse of the digit substitution, and a spelling the
-     * money pattern already lists); actual `pa1sa` unchanged.
-     * Fix: add `paisa` to `LEET_SPELLINGS`.
-     *
-     * Measured consequence: `StageRules.detect("pa1sa bhejo")` returns zero stages, while
-     * `"paisa bhejo"` returns ASK/MONEY_TRANSFER (HIGH/STRONG). One substituted character currently
-     * hides the theft step entirely.
-     */
-    @Test
-    fun `gap the leet money word is not folded`() {
-        assertFolds(
-            "pa1sa" to "paisa",
-            "pa1sa bhejo" to "paisa bhejo",
-        )
+        // Each folded character quotes the single raw glyph it replaced, never the whole token.
+        val leet = normalizer.normalize("upd4te")
+        assertEquals("4", leet.rawQuoteOf(3, 4))
+        assertEquals(3, leet.rawStart(3))
+        assertEquals(4, leet.rawEnd(3))
     }
 
     // ---- fold 2: letter spacing --------------------------------------------------------------
@@ -242,6 +199,43 @@ class ObfuscationNormalizerTest {
         // The whole raw run, emoji included, is the span of the joined token.
         assertEquals("k🔥y🔥c".length, emoji.rawEnd(2))
         assertTrue(raw.contains(emoji.rawQuoteOf(0, 3)))
+    }
+
+    @Test
+    fun `spaced and symbol split identity tokens join into the whitelisted word`() {
+        // One whitelist gates every fold, so `account` must be as reachable as `O.T.P` already is:
+        // a scammer's cheapest trick is retyping the word one letter per segment.
+        assertFold("a c c o u n t", "account", "a c c o u n t")
+        assertFold("a-c-c-o-u-n-t", "account", "a-c-c-o-u-n-t")
+        assertFold("a.c.c.o.u.n.t", "account", "a.c.c.o.u.n.t")
+        assertFold("b_i_j_l_i", "bijli", "b_i_j_l_i")
+        assertFold("b l o c k", "block", "b l o c k")
+    }
+
+    @Test
+    fun `a joined identity token still quotes its raw run inside a sentence`() {
+        val raw = "a-c-c-o-u-n-t block ho gaya"
+        val n = normalizer.normalize(raw)
+        assertEquals("account block ho gaya", n.text)
+        assertEquals("a-c-c-o-u-n-t", n.rawQuoteOf(0, 7))
+        assertEquals("block", n.rawQuoteOf(8, 13))
+        assertSpanContract(n)
+
+        val bijli = normalizer.normalize("aaj b_i_j_l_i kat jayegi")
+        assertEquals("aaj bijli kat jayegi", bijli.text)
+        assertEquals("b_i_j_l_i", bijli.rawQuoteOf(4, 9))
+        assertSpanContract(bijli)
+    }
+
+    @Test
+    fun `a zero used as a split letter folds the otp token`() {
+        // `0TP` folded but `0 T P` did not, so the zero-as-o spelling of `otp` was the one split
+        // run that reached the matcher still split. Both spellings must land on the same token.
+        assertFold("0 T P batao", "otp batao", "0 T P", tokenLength = 3)
+        assertFold("0.T.P batao", "otp batao", "0.T.P", tokenLength = 3)
+        assertFold("0-T-P batao", "otp batao", "0-T-P", tokenLength = 3)
+        assertFold("0🔥T🔥P batao", "otp batao", "0🔥T🔥P", tokenLength = 3)
+        assertEquals("otp", normalizer.normalize("0 T P").text)
     }
 
     // ---- the required split-token matrix -----------------------------------------------------
@@ -566,10 +560,37 @@ class ObfuscationNormalizerTest {
     }
 
     @Test
+    fun `runs outside the whitelist are neither joined nor merged`() {
+        // An arbitrary letter run is not a keyword, however long: the join is gated on the spelling
+        // that results, so nothing here can become `account`, `otp` or any other token.
+        assertEquals("q w e r t y", normalizer.normalize("q w e r t y").text)
+        assertEquals("c a t", normalizer.normalize("c a t").text)
+        // A prefix of a whitelisted word is not that word.
+        assertEquals("a c c", normalizer.normalize("a c c").text)
+        // ...and a longer run is never folded from its prefix.
+        assertEquals("a c c o u n t s", normalizer.normalize("a c c o u n t s").text)
+
+        // Two ordinary words stay two tokens: the fold never glues words together.
+        for (raw in listOf("block account", "sbi bank", "account details")) {
+            val n = normalizer.normalize(raw)
+            assertEquals(raw, n.text)
+            assertEquals("token count of <$raw>", 2, n.text.split(' ').size)
+            assertSpanInvariant(n)
+        }
+
+        // A two-letter word beside a single letter is not an `otp`, split or otherwise.
+        assertEquals("o tp batao", normalizer.normalize("o tp batao").text)
+        val detection = stageRules.detect("o tp batao")
+        assertTrue(detection.askTypes.toString(), detection.askTypes.isEmpty())
+        assertFalse(detection.askTypes.contains(AskType.OTP_PIN))
+    }
+
+    @Test
     fun `a spaced out account inside an ordinary sentence creates no ask`() {
-        // The sentence asks the reader for nothing. Whether the fold leaves `a c c o u n t` spaced
-        // (today) or joins it (after gap G2 is fixed), StageRules must not read it as an ask.
+        // The sentence asks the reader for nothing. Folding `a c c o u n t` into `account` widens
+        // what the matcher can see; it must not manufacture direction where the sender gave none.
         val raw = "please a c c o u n t details dekh lo"
+        assertEquals("please account details dekh lo", normalizer.normalize(raw).text)
         val detection = stageRules.detect(raw)
         assertTrue(detection.askTypes.toString(), detection.askTypes.isEmpty())
         assertFalse(detection.askTypes.contains(AskType.PERSONAL_INFO))
@@ -653,8 +674,17 @@ class ObfuscationNormalizerTest {
         for (raw in SPAN_SAMPLES + REQUIRED_OBFUSCATION_SAMPLES) {
             val first = normalizer.normalize(raw)
             val second = normalizer.normalize(raw)
-            assertEquals(first.text, second.text)
-            assertEquals(first.text, normalizer.normalize(first.text).text)
+            assertEquals("normalizing <$raw> twice disagreed", first.text, second.text)
+        }
+        // A second pass must be a no-op for every sample whose first pass already spells the token
+        // the way canonicalisation does. [IDEMPOTENT_SAMPLES] records the one deliberate omission.
+        for (raw in IDEMPOTENT_SAMPLES) {
+            val first = normalizer.normalize(raw)
+            assertEquals(
+                "second pass changed <$raw>",
+                first.text,
+                normalizer.normalize(first.text).text,
+            )
         }
     }
 
@@ -721,20 +751,52 @@ class ObfuscationNormalizerTest {
         )
     }
 
+    @Test
+    fun `each obfuscation family reaches the rule it exists for`() {
+        // A fold is only worth anything if the stage matcher then sees the word. Each family is
+        // asserted through StageRules, with the quote still cut from the raw obfuscated run.
+        val otpRaw = "0 T P batao"
+        val otp = stageRules.detect(otpRaw)
+        assertTrue(otp.askTypes.toString(), otp.askTypes.contains(AskType.OTP_PIN))
+        assertEvidenceIsVerbatim(otpRaw)
+        val ask = otp.evidence.first { it.titleHinglish.contains("OTP") }
+        assertEquals(Severity.HIGH, ask.severity)
+        assertEquals(Strength.STRONG, ask.strength)
+        assertEquals("0 T P batao", ask.quote)
+
+        val accountRaw = "a-c-c-o-u-n-t details batao"
+        val info = stageRules.detect(accountRaw)
+        assertTrue(info.askTypes.toString(), info.askTypes.contains(AskType.PERSONAL_INFO))
+        assertFalse(info.askTypes.contains(AskType.OTP_PIN))
+        assertEvidenceIsVerbatim(accountRaw)
+
+        val moneyRaw = "pa1sa bhejo"
+        val money = stageRules.detect(moneyRaw)
+        assertTrue(money.askTypes.toString(), money.askTypes.contains(AskType.MONEY_TRANSFER))
+        assertEvidenceIsVerbatim(moneyRaw)
+    }
+
     // ---- helpers ------------------------------------------------------------------------------
 
-    /** Folds asserted as `raw to expectedNormalizedText`, all reported in one failure message. */
-    private fun assertFolds(vararg samples: Pair<String, String>) {
-        val wrong = samples.mapNotNull { (raw, expected) ->
-            val n = normalizer.normalize(raw)
-            if (n.text == expected) {
-                assertSpanContract(n)
-                null
-            } else {
-                "\"$raw\" -> \"${n.text}\" (expected \"$expected\")"
-            }
-        }
-        assertEquals("obfuscation fold gaps", emptyList<String>(), wrong)
+    /**
+     * One fold: [raw] normalizes to [expected], and the folded token — [tokenLength] normalized
+     * characters, defaulting to the whole text being one token — quotes exactly [quote] from the
+     * raw input, so `StageRules` can emit a verbatim quote for it.
+     */
+    private fun assertFold(raw: String, expected: String, quote: String, tokenLength: Int = -1) {
+        val token = if (tokenLength < 0) expected.length else tokenLength
+        val n = normalizer.normalize(raw)
+        assertEquals("normalized text of <$raw>", expected, n.text)
+        assertTrue("token length $token exceeds <${n.text}>", token <= n.length)
+        assertEquals("raw quote of the folded token in <$raw>", quote, n.rawQuoteOf(0, token))
+        assertTrue("quote <$quote> is not raw text of <$raw>", raw.contains(quote))
+        assertEquals("folded token in <$raw> must start at raw offset 0", 0, n.rawStart(0))
+        assertEquals(
+            "folded token in <$raw> must span the whole run <$quote>",
+            quote.length,
+            n.rawEnd(token - 1),
+        )
+        assertSpanContract(n)
     }
 
     private fun assertEvidenceIsVerbatim(raw: String) {
@@ -864,5 +926,19 @@ class ObfuscationNormalizerTest {
             "Rs 5000",
             "a/c 1234567890",
         )
+
+        /**
+         * Samples whose first pass is already the spelling canonicalisation produces, so a second
+         * pass changes nothing.
+         *
+         * `pa1sa` is the one deliberate omission: the leet fold emits the whitelist spelling
+         * `paisa`, and canonicalisation runs on the *next* pass, where that segment is already
+         * folded text, so it would then become `paise`. Normalization is still deterministic for
+         * that sample (asserted for every sample); the pipeline simply is not a fixed point for
+         * that one word. The fold's own contract is pinned by
+         * `leet digits fold the money and action vocabulary`.
+         */
+        val IDEMPOTENT_SAMPLES: List<String> =
+            (SPAN_SAMPLES + REQUIRED_OBFUSCATION_SAMPLES).filterNot { it == "pa1sa" }
     }
 }

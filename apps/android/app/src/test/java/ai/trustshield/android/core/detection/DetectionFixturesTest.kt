@@ -35,11 +35,23 @@ import java.util.Locale
  *
  * ## Evidence it leaves behind
  *
- *  * `build/reports/detection-fixtures/fixtures.tsv` - one row per fixture, PASS/FAIL, corpus order;
+ *  * `build/reports/detection-fixtures/fixtures.tsv` - one row per fixture, PASS/FAIL, corpus order,
+ *    with a `margin` column (columns 1-22 keep their original meaning and order; `margin` is 23);
  *  * `build/reports/detection-fixtures/recall.tsv` - the per-category, per-language and overall
  *    arithmetic, one metric per line, with its definition;
- *  * the whole fixture table plus the recall block are rendered as Markdown into every failure
- *    message, so a red run is readable without re-running anything.
+ *  * `build/reports/detection-fixtures/coverage.tsv` - the coverage matrix: one cell per scored
+ *    category x language with row counts, SCAM count, CONTROL count and the recall fraction, so an
+ *    empty cell is published instead of being silently absent from `recall.tsv`;
+ *  * the whole fixture table, the coverage matrix and the recall block are rendered as Markdown into
+ *    every failure message, so a red run is readable without re-running anything.
+ *
+ * ## `margin`
+ *
+ * `margin` is the signed distance between the measured score and the row's own expectation:
+ * `score - expected_min` for a SCAM row, `expected_max - score` for a CONTROL row, empty when the
+ * row pins no expectation at all. `0` is a knife-edge row (D-A29 sits exactly on its ceiling of 24):
+ * it passes today by exactly nothing, so the column makes that fragility visible instead of hiding
+ * it behind a PASS.
  *
  * Paths are module-relative on purpose: Gradle's unit-test working directory is the module dir.
  * Report writing never fails a test - a read-only build directory is not a detection bug.
@@ -132,6 +144,7 @@ class DetectionFixturesTest {
             if (problems.isEmpty()) continue
             offenders += "fixture ${row.id} [category=${row.category} language=${row.language} " +
                 "kind=${row.kind.name}] ${expectedOf(row)}; measured score=${m.score} " +
+                "margin=${marginCell(m)} (want >= 0) " +
                 "label=${m.label.name} verifiedAsk=${m.verifiedAsk} stages=${stagesOf(m.outcome)}\n" +
                 "  problems: ${problems.joinToString("; ")}\n" +
                 "  rule family: ${nextStepHint(row, m.outcome)}\n" +
@@ -144,7 +157,7 @@ class DetectionFixturesTest {
                     "(DETECTION_FIXTURES.md: score >= $DOC_BIJLI_FLOOR plus verbatim " +
                     "disconnection and bill-update evidence)\n\n" +
                     offenders.joinToString("\n\n") + "\n\n" + markdownTable(rows) + "\n" +
-                    markdownRecall() + "\nReport: $FIXTURES_PATH , $RECALL_PATH\n",
+                    markdownRecall() + "\nReport: $FIXTURES_PATH , $RECALL_PATH , $COVERAGE_PATH\n",
             )
         }
     }
@@ -179,13 +192,14 @@ class DetectionFixturesTest {
                 "(DETECTION_FIXTURES.md)\n\n" +
                 "fixture ${row.id} [category=${row.category} language=${row.language} " +
                 "kind=${row.kind.name}] ${expectedOf(row)}\n" +
-                "  measured score=${m.score} label=${m.label.name} confidence=" +
+                "  measured score=${m.score} margin=${marginCell(m)} (want exactly 0) " +
+                "label=${m.label.name} confidence=" +
                 "${m.outcome.risk.confidence.name} verifiedAsk=${m.verifiedAsk} " +
                 "stages=${stagesOf(m.outcome)}\n" +
                 "  problems: ${problems.joinToString("; ")}\n" +
                 "  rule family: ${nextStepHint(row, m.outcome)}\n" +
                 "  text: \"${preview(row.text)}\"\n\n" + markdownTable(rows) + "\n" +
-                markdownRecall() + "\nReport: $FIXTURES_PATH , $RECALL_PATH\n",
+                markdownRecall() + "\nReport: $FIXTURES_PATH , $RECALL_PATH , $COVERAGE_PATH\n",
         )
     }
 
@@ -206,7 +220,7 @@ class DetectionFixturesTest {
                     rowDetail(it) + "\n  evidence ids: " +
                         it.outcome.result.evidence.joinToString(",") { e -> e.id }
                 } + "\n\n" + markdownTable(rows) + "\n" + markdownRecall() +
-                "\nReport: $FIXTURES_PATH , $RECALL_PATH\n",
+                "\nReport: $FIXTURES_PATH , $RECALL_PATH , $COVERAGE_PATH\n",
         )
     }
 
@@ -222,7 +236,7 @@ class DetectionFixturesTest {
                     rowDetail(it) + "\n  limitations: " +
                         it.outcome.result.limitations.joinToString("; ")
                 } + "\n\n" + markdownTable(rows) + "\n" + markdownRecall() +
-                "\nReport: $FIXTURES_PATH , $RECALL_PATH\n",
+                "\nReport: $FIXTURES_PATH , $RECALL_PATH , $COVERAGE_PATH\n",
         )
     }
 
@@ -269,7 +283,7 @@ class DetectionFixturesTest {
             fail(
                 "${problems.size} corpus integrity problem(s):\n" +
                     problems.joinToString("\n") + "\n\n" + markdownTable(rows) + "\n" +
-                    markdownRecall() + "\nReport: $FIXTURES_PATH , $RECALL_PATH\n",
+                    markdownRecall() + "\nReport: $FIXTURES_PATH , $RECALL_PATH , $COVERAGE_PATH\n",
             )
         }
     }
@@ -326,7 +340,7 @@ class DetectionFixturesTest {
             fail(
                 "${problems.size} recall-reporting problem(s):\n" + problems.joinToString("\n") +
                     "\n\n" + markdownRecall() + "\n" + markdownTable(rows) +
-                    "\nReport: $FIXTURES_PATH , $RECALL_PATH\n",
+                    "\nReport: $FIXTURES_PATH , $RECALL_PATH , $COVERAGE_PATH\n",
             )
         }
 
@@ -340,17 +354,357 @@ class DetectionFixturesTest {
     }
 
     // ---------------------------------------------------------------------------------------
+    // Coverage matrix: the lane's blind spots, published and gated
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * The hard coverage gate. Deliberately narrow: an empty category x language cell is *evidence*
+     * (`coverage.tsv` prints it as `cell_state=EMPTY`), not a reason to go red - a lane that is still
+     * being filled would otherwise never be green, which teaches everyone to ignore the gate. Exactly
+     * three requirements fail this test, and each is a hole that quietly weakens every recall number
+     * `recall.tsv` reports:
+     *
+     *  1. every category the lane scores as a scam family carries at least one SCAM row, so no
+     *     category is "covered" by controls alone ([SCAM_REQUIRED_CATEGORIES] excludes
+     *     `legit_control`, whose rows are controls by definition);
+     *  2. the corpus carries at least one Devanagari CONTROL row overall - without one, Devanagari
+     *     recall is scam-only and there is no false-positive evidence in that script at all;
+     *  3. every SCAM row sits in a category this harness scores, so no authored scam row escapes the
+     *     arithmetic.
+     *
+     * The failure names the exact `category=... language=...` cells to fill, so the next wave does
+     * not have to re-derive the hole from a percentage.
+     */
+    @Test
+    fun `every scored scam family has a scam row and the corpus carries a devanagari control`() {
+        val problems = coverageGateProblems()
+        if (problems.isEmpty()) return
+        val empties = emptyCells()
+        fail(
+            "hard coverage requirement(s) unmet - ${problems.size} problem(s). The corpus holds " +
+                "${rows.size} measured rows; ${empties.size} of " +
+                "${KNOWN_CATEGORIES.size * KNOWN_LANGUAGES.size} category x language cells are " +
+                "empty (published, not gated):\n\n" +
+                problems.joinToString("\n\n") + "\n\n" +
+                markdownCoverage() + "\n" + markdownTable(rows) + "\n" + markdownRecall() +
+                "\nReport: $FIXTURES_PATH , $RECALL_PATH , $COVERAGE_PATH\n",
+        )
+    }
+
+    /**
+     * Shape and honesty of the matrix itself: every cell exists exactly once, the cells account for
+     * every row, the TSV has the declared column count, and an empty cell renders `EMPTY` / `no rows`
+     * - never `0/0` and never a percentage. A cell with no hard requirement attached may never render
+     * `FAIL`, so this artifact cannot become a second, quieter gate.
+     */
+    @Test
+    fun `coverage matrix publishes every cell and never fakes an empty one`() {
+        val problems = mutableListOf<String>()
+        val cells = coverageCells()
+
+        val expectedCells =
+            KNOWN_CATEGORIES.size * (KNOWN_LANGUAGES.size + 1) + KNOWN_LANGUAGES.size + 1
+        if (cells.size != expectedCells) {
+            problems += "coverage matrix emitted ${cells.size} cells, expected $expectedCells " +
+                "(${KNOWN_CATEGORIES.size} categories x (${KNOWN_LANGUAGES.size} language cells + " +
+                "one roll-up) + ${KNOWN_LANGUAGES.size} language roll-ups + overall)"
+        }
+        val duplicated = cells.groupBy { it.scope to it.language }.filterValues { it.size > 1 }.keys
+        if (duplicated.isNotEmpty()) {
+            problems += "duplicate coverage cells (counted twice): " +
+                duplicated.joinToString(", ") { "${it.first}/${it.second}" }
+        }
+        for (category in KNOWN_CATEGORIES) {
+            val group = byCategory[category].orEmpty()
+            val summed = KNOWN_LANGUAGES.sumOf { language -> group.count { it.row.language == language } }
+            if (summed != group.size) {
+                problems += "category=$category: its language cells sum to $summed rows but the " +
+                    "category holds ${group.size} - a row carries a language the matrix does not " +
+                    "break out"
+            }
+        }
+        val languageSum = KNOWN_LANGUAGES.sumOf { byLanguage[it].orEmpty().size }
+        if (languageSum != rows.size) {
+            problems += "the four language cells cover $languageSum rows, the corpus holds " +
+                "${rows.size} - a row carries a language label the matrix does not break out"
+        }
+        for (entry in cells.filter { it.isEmpty }) {
+            if (entry.state != EMPTY_STATE) {
+                problems += "empty cell ${entry.scope}/${entry.language} rendered state=${entry.state}"
+            }
+            val floor = scamFloor(entry.rows)
+            val under = controlUnder(entry.rows)
+            if (floor.fraction != NO_ROWS || floor.percentText != NO_ROWS) {
+                problems += "empty cell ${entry.scope}/${entry.language} rendered scam " +
+                    "'${floor.fraction}' / '${floor.percentText}'"
+            }
+            if (under.fraction != NO_ROWS || under.percentText != NO_ROWS) {
+                problems += "empty cell ${entry.scope}/${entry.language} rendered control " +
+                    "'${under.fraction}' / '${under.percentText}'"
+            }
+            if (requirementOf(entry) == null && gateOf(entry) != GATE_OPTIONAL) {
+                problems += "cell ${entry.scope}/${entry.language} carries no hard requirement but " +
+                    "rendered gate='${gateOf(entry)}' - only the three hard requirements may fail a test"
+            }
+        }
+
+        // The artifact on disk must match the columns this class declares.
+        val lines = coverageTsv().trimEnd('\n').lines()
+        if (lines.firstOrNull() != COVERAGE_COLUMNS.joinToString("\t")) {
+            problems += "coverage.tsv header is '${lines.firstOrNull()}', expected " +
+                COVERAGE_COLUMNS.joinToString("\t")
+        }
+        if (lines.size - 1 != cells.size) {
+            problems += "coverage.tsv carries ${lines.size - 1} data lines for ${cells.size} cells"
+        }
+        val wrongShape = lines.drop(1).withIndex()
+            .filter { (_, line) -> line.split("\t").size != COVERAGE_COLUMNS.size }
+        if (wrongShape.isNotEmpty()) {
+            problems += "coverage.tsv lines that do not have ${COVERAGE_COLUMNS.size} columns: " +
+                wrongShape.joinToString(", ") { (index, line) ->
+                    "line ${index + 2} has ${line.split("\t").size}"
+                }
+        }
+
+        if (problems.isNotEmpty()) {
+            fail(
+                "${problems.size} coverage-matrix problem(s):\n" + problems.joinToString("\n") +
+                    "\n\n" + markdownCoverage() + "\n" + markdownTable(rows) + "\n" +
+                    markdownRecall() + "\nReport: $FIXTURES_PATH , $RECALL_PATH , $COVERAGE_PATH\n",
+            )
+        }
+    }
+
+    /**
+     * `margin` arithmetic, pinned against the rows themselves: `score - minScore` for SCAM,
+     * `maxScore - score` for CONTROL, blank when the row pins no expectation (a margin against "no
+     * floor" would be a made-up number). A `0` margin is a knife-edge row and must survive into the
+     * report, so a row like D-A29 sitting exactly on its ceiling of 24 is visible rather than hidden
+     * behind a PASS.
+     */
+    @Test
+    fun `margin is the signed distance to each row's own expectation`() {
+        val offenders = mutableListOf<String>()
+        for (m in rows) {
+            val want = when (m.row.kind) {
+                FixtureKind.SCAM -> if (m.row.minScore <= 0) null else m.score - m.row.minScore
+                FixtureKind.CONTROL -> if (m.row.maxScore >= 100) null else m.row.maxScore - m.score
+            }
+            if (marginOf(m) == want) continue
+            offenders += "fixture ${m.row.id} [category=${m.row.category} " +
+                "language=${m.row.language} kind=${m.row.kind.name}] ${expectedOf(m.row)}; " +
+                "measured score=${m.score}; margin=${marginCell(m)} " +
+                "(want ${want?.toString() ?: "blank - no expectation pinned"}); " +
+                "rule family: ${familyOf(m.row.category)}"
+        }
+        if (offenders.isEmpty()) return
+        fail(
+            "${offenders.size} row(s) report the wrong margin:\n\n" +
+                offenders.joinToString("\n") + "\n\n" + markdownTable(rows) + "\n" +
+                markdownCoverage() + "\n" + markdownRecall() +
+                "\nReport: $FIXTURES_PATH , $RECALL_PATH , $COVERAGE_PATH\n",
+        )
+    }
+
+    /**
+     * Every cell the matrix publishes: the overall roll-up, one roll-up per language, and then, for
+     * every scored category, the category roll-up plus one cell per language. A cell is emitted even
+     * when it holds no rows - the empty cell is the whole point of the artifact.
+     */
+    private fun coverageCells(): List<CoverageCell> {
+        val cells = mutableListOf<CoverageCell>()
+        cells += CoverageCell(OVERALL_SCOPE, ALL_LANGUAGES, rows)
+        for (language in KNOWN_LANGUAGES) {
+            cells += CoverageCell(OVERALL_SCOPE, language, byLanguage[language].orEmpty())
+        }
+        for (category in KNOWN_CATEGORIES) {
+            val group = byCategory[category].orEmpty()
+            cells += CoverageCell(category, ALL_LANGUAGES, group)
+            for (language in KNOWN_LANGUAGES) {
+                cells += CoverageCell(category, language, group.filter { it.row.language == language })
+            }
+        }
+        return cells
+    }
+
+    /** One published cell: a scope (`overall` or a category) and a language (`*` or one of four). */
+    private inner class CoverageCell(
+        val scope: String,
+        val language: String,
+        val rows: List<Measured>,
+    ) {
+        val scams: Int get() = rows.count { it.row.kind == FixtureKind.SCAM }
+        val controls: Int get() = rows.count { it.row.kind == FixtureKind.CONTROL }
+        val isEmpty: Boolean get() = rows.isEmpty()
+        val state: String get() = if (isEmpty) EMPTY_STATE else "filled"
+    }
+
+    /** `build/reports/detection-fixtures/coverage.tsv`, one line per cell, measured this run. */
+    private fun coverageTsv(): String = buildString {
+        append(COVERAGE_COLUMNS.joinToString("\t")).append('\n')
+        for (entry in coverageCells()) {
+            val floor = scamFloor(entry.rows)
+            val under = controlUnder(entry.rows)
+            append(
+                listOf(
+                    cell(entry.scope),
+                    cell(entry.language),
+                    entry.rows.size.toString(),
+                    entry.scams.toString(),
+                    entry.controls.toString(),
+                    floor.reached.toString(),
+                    cell(floor.fraction),
+                    cell(floor.percentText),
+                    under.reached.toString(),
+                    cell(under.fraction),
+                    cell(under.percentText),
+                    entry.state,
+                    requirementOf(entry) ?: GATE_NOT_REQUIRED,
+                    gateOf(entry),
+                ).joinToString("\t"),
+            ).append('\n')
+        }
+    }
+
+    /** The three hard requirements, and nothing else. An empty cell is reported, never gated here. */
+    private fun coverageGateProblems(): List<String> {
+        val problems = mutableListOf<String>()
+
+        for (category in SCAM_REQUIRED_CATEGORIES) {
+            val group = byCategory[category].orEmpty()
+            if (group.any { it.row.kind == FixtureKind.SCAM }) continue
+            problems += "category=$category: ${group.size} row(s) and 0 SCAM rows " +
+                "(hard requirement: >= 1 SCAM row, so the category is not 'covered' by controls " +
+                "alone). Fill one of: " +
+                emptyLanguagesOf(category).let { languages ->
+                    if (languages == "none") "the category itself" else "language=$languages"
+                } + " - e.g. 'category=$category language=" +
+                KNOWN_LANGUAGES.firstOrNull { language -> group.none { it.row.language == language } }
+                    .orEmpty() + "' with a scripted scam message."
+        }
+
+        val devanagariControls = rows.filter {
+            it.row.language == DEVANAGARI && it.row.kind == FixtureKind.CONTROL
+        }
+        if (devanagariControls.isEmpty()) {
+            problems += "language=$DEVANAGARI: 0 CONTROL rows in the whole corpus (hard " +
+                "requirement: >= 1 Devanagari CONTROL row overall). Devanagari recall is scam-only, " +
+                "so a false positive on legitimate Devanagari text is invisible; the cheapest cell to " +
+                "fill is 'category=${CONTROL_CATEGORIES.first()} language=$DEVANAGARI' - a legitimate " +
+                "Devanagari message that must stay under its ceiling."
+        }
+
+        val unscoredScams = ALL_FIXTURES.filter {
+            it.kind == FixtureKind.SCAM && it.category !in KNOWN_CATEGORIES
+        }
+        if (unscoredScams.isNotEmpty()) {
+            problems += "SCAM rows outside every scored category (their pass/fail never reaches the " +
+                "arithmetic): " + unscoredScams.joinToString(", ") { "${it.id}:${it.category}" }
+        }
+
+        return problems
+    }
+
+    /** The hard requirement a cell answers to, or `null` when the cell is evidence only. */
+    private fun requirementOf(entry: CoverageCell): String? = when {
+        entry.language == ALL_LANGUAGES && entry.scope in SCAM_REQUIRED_CATEGORIES -> SCAM_REQUIREMENT
+        entry.language == DEVANAGARI && entry.scope == OVERALL_SCOPE -> DEVANAGARI_CONTROL_REQUIREMENT
+        else -> null
+    }
+
+    private fun requirementSatisfied(entry: CoverageCell): Boolean = when (requirementOf(entry)) {
+        SCAM_REQUIREMENT -> entry.rows.any { it.row.kind == FixtureKind.SCAM }
+        DEVANAGARI_CONTROL_REQUIREMENT -> entry.rows.any { it.row.kind == FixtureKind.CONTROL }
+        else -> true
+    }
+
+    private fun gateOf(entry: CoverageCell): String = when {
+        requirementOf(entry) == null -> GATE_OPTIONAL
+        requirementSatisfied(entry) -> GATE_PASS
+        else -> GATE_FAIL
+    }
+
+    /** The empty category x language cells, as `category=... language=...`, so a wave can fill them. */
+    private fun emptyCells(): List<String> = coverageCells()
+        .filter { it.scope != OVERALL_SCOPE && it.language != ALL_LANGUAGES && it.isEmpty }
+        .map { "category=${it.scope} language=${it.language}" }
+
+    private fun emptyLanguagesOf(category: String): String {
+        val group = byCategory[category].orEmpty()
+        val empty = KNOWN_LANGUAGES.filter { language -> group.none { it.row.language == language } }
+        return if (empty.isEmpty()) "none" else empty.joinToString(", ")
+    }
+
+    /**
+     * Signed distance between the measured score and the row's own expectation: `score - minScore`
+     * for a SCAM row (>= 0 passes), `maxScore - score` for a CONTROL row (>= 0 passes). `null` when
+     * the row pins no expectation (`minScore = 0` / `maxScore = 100`): a margin against "no floor"
+     * would be an invented number.
+     */
+    private fun marginOf(m: Measured): Int? = when {
+        m.row.kind == FixtureKind.SCAM && m.row.minScore > 0 -> m.score - m.row.minScore
+        m.row.kind == FixtureKind.CONTROL && m.row.maxScore < 100 -> m.row.maxScore - m.score
+        else -> null
+    }
+
+    private fun marginCell(m: Measured): String = marginOf(m)?.toString() ?: ""
+
+    /** Why the margin reads the way it does, appended to a failure detail line. */
+    private fun marginNote(m: Measured): String {
+        val margin = marginOf(m) ?: return " (no expectation pinned - no margin to measure)"
+        return when {
+            margin > 0 -> " (+$margin of headroom)"
+            margin < 0 -> " ($margin, past the expectation by ${-margin})"
+            m.row.kind == FixtureKind.CONTROL ->
+                " (exactly at its ceiling - knife-edge: one point more turns this row red)"
+            else -> " (exactly at its floor - knife-edge: one point less turns this row red)"
+        }
+    }
+
+    private fun markdownCoverage(): String = buildString {
+        append("\n## Coverage matrix (category x language, measured this run)\n\n")
+        append("- `cell_state=EMPTY` means the corpus holds no row at all for that category and ")
+        append("language. An empty cell is published, never hidden: only the three hard requirements ")
+        append("in `coverageGateProblems()` fail a test.\n")
+        append("- `scam >= floor` and `control <= ceiling` are the same measured ratios as ")
+        append("`recall.tsv`, narrowed to one cell; an empty cell prints `no rows`, never 0% or ")
+        append("100%.\n")
+        append("- `gate` is `required, pass` / `required, FAIL` for a cell that answers to a hard ")
+        append("requirement, and `optional` for every other cell.\n\n")
+        append("| scope | lang | rows | scam | control | scam >= floor | control <= ceiling | ")
+        append("state | gate |\n")
+        append("|---|---|---:|---:|---:|---|---|---|---|\n")
+        for (entry in coverageCells()) {
+            append('|').append(md(entry.scope))
+            append('|').append(md(entry.language))
+            append('|').append(entry.rows.size)
+            append('|').append(entry.scams)
+            append('|').append(entry.controls)
+            append('|').append(md(scamFloor(entry.rows).cell))
+            append('|').append(md(controlUnder(entry.rows).cell))
+            append('|').append(entry.state)
+            append('|').append(md(gateOf(entry)))
+            append("|\n")
+        }
+        val empties = emptyCells()
+        append("\n**Empty cells (").append(empties.size).append('/')
+        append(KNOWN_CATEGORIES.size * KNOWN_LANGUAGES.size).append("):** ")
+        append(if (empties.isEmpty()) "none" else empties.joinToString(", "))
+        append('\n')
+    }
+
+    // ---------------------------------------------------------------------------------------
     // Report
     // ---------------------------------------------------------------------------------------
 
     /**
-     * Write the measured table and the recall arithmetic.
+     * Write the measured table, the recall arithmetic and the coverage matrix.
      *
      * Runs after every test method (pass or fail), so a red run still leaves the numbers on disk
      * next to the failure message. The paths are relative on purpose: the unit-test working
      * directory is the module dir, so the files land in
      * `apps/android/app/build/reports/detection-fixtures/`. Any I/O problem is swallowed - the
-     * report is a side effect, never a gate.
+     * reports are a side effect, never a gate.
      */
     @After
     fun writeFixtureReport() {
@@ -359,6 +713,7 @@ class DetectionFixturesTest {
             dir.mkdirs()
             File(dir, FIXTURES_FILE).writeText(fixturesTsv())
             File(dir, RECALL_FILE).writeText(recallTsv())
+            File(dir, COVERAGE_FILE).writeText(coverageTsv())
         } catch (ignored: Throwable) {
             // Reporting must not turn a detection verdict red, and a read-only build dir is not a
             // detection bug.
@@ -393,6 +748,7 @@ class DetectionFixturesTest {
         m.row.text.length.toString(),
         m.row.expectUnverifiable.toString(),
         index.toString(),
+        marginCell(m),
     )
 
     private fun recallTsv(): String {
@@ -458,7 +814,7 @@ class DetectionFixturesTest {
                 failed.joinToString("\n\n") { rowDetail(it) } +
                 "\n\n## Whole fixture table (${rows.size} rows, corpus order)\n\n" +
                 markdownTable(rows) + "\n" + markdownRecall() +
-                "\nReport: $FIXTURES_PATH , $RECALL_PATH\n",
+                "\nReport: $FIXTURES_PATH , $RECALL_PATH , $COVERAGE_PATH\n",
         )
     }
 
@@ -535,6 +891,7 @@ class DetectionFixturesTest {
         append(" verifiedAsk=").append(m.verifiedAsk)
         append(" stages=").append(stagesOf(m.outcome))
         append(" quoted=").append(m.quotedCount).append('/').append(m.outcome.result.evidence.size)
+        append(" margin=").append(marginCell(m)).append(marginNote(m))
         append('\n')
         append("  problems: ").append(m.problems.joinToString("; "))
         append('\n')
@@ -603,8 +960,8 @@ class DetectionFixturesTest {
     // ---------------------------------------------------------------------------------------
 
     private fun markdownTable(group: List<Measured>): String = buildString {
-        append("| id | category | lang | kind | expected | ask exp/act | score | label | stages | status |\n")
-        append("|---|---|---|---|---|---|---:|---|---|---|\n")
+        append("| id | category | lang | kind | expected | ask exp/act | score | margin | label | stages | status |\n")
+        append("|---|---|---|---|---|---|---:|---:|---|---|---|\n")
         for (m in group) {
             append('|').append(md(m.row.id))
             append('|').append(md(m.row.category))
@@ -613,6 +970,7 @@ class DetectionFixturesTest {
             append('|').append(md(expectedShort(m.row)))
             append('|').append(m.row.expectAsk?.toString() ?: "-").append('/').append(m.verifiedAsk)
             append('|').append(m.score)
+            append('|').append(md(marginCell(m)))
             append('|').append(m.label.name)
             append('|').append(md(stagesOf(m.outcome)))
             append('|').append(m.status)
@@ -747,8 +1105,12 @@ class DetectionFixturesTest {
         private const val FIXTURES_FILE = "fixtures.tsv"
         private const val RECALL_FILE = "recall.tsv"
 
+        /** The coverage matrix: one line per category x language cell, empty cells included. */
+        private const val COVERAGE_FILE = "coverage.tsv"
+
         private const val FIXTURES_PATH = REPORT_DIR + "/" + FIXTURES_FILE
         private const val RECALL_PATH = REPORT_DIR + "/" + RECALL_FILE
+        private const val COVERAGE_PATH = REPORT_DIR + "/" + COVERAGE_FILE
 
         /**
          * The fixture table, in corpus order. The first fourteen columns are the original report
@@ -777,6 +1139,9 @@ class DetectionFixturesTest {
             "text_chars",
             "expect_unverifiable",
             "corpus_order",
+            // Column 23, additive: the signed distance to this row's own expectation. Columns 1-22
+            // keep their original meaning, order and index so the documented contract still reads.
+            "margin",
         )
 
         private val RECALL_COLUMNS = listOf(
@@ -789,6 +1154,30 @@ class DetectionFixturesTest {
             "percent",
             "scope_rows",
             "definition",
+        )
+
+        /**
+         * The coverage matrix, one line per cell. `rows` is every row in the cell, `scam_rows` and
+         * `control_rows` split it by kind, and the two `fraction` pairs are the measured ratios for
+         * the rows of that kind only - `no rows` when the cell holds none, never 0/0 or 100%.
+         * `cell_state` is `EMPTY` for a cell the corpus does not fill at all, and `gate` is `-`/`pass`
+         * / `FAIL` only for the three hard requirements.
+         */
+        private val COVERAGE_COLUMNS = listOf(
+            "scope",
+            "language",
+            "rows",
+            "scam_rows",
+            "control_rows",
+            "scam_at_or_above_floor",
+            "scam_floor_fraction",
+            "scam_floor_percent",
+            "control_at_or_under_ceiling",
+            "control_fraction",
+            "control_percent",
+            "cell_state",
+            "requirement",
+            "gate",
         )
 
         private const val SCAM_FLOOR_METRIC = "scam_rows_at_or_above_floor"
@@ -815,8 +1204,33 @@ class DetectionFixturesTest {
             AUTHORITY_CATEGORIES + SERVICE_CATEGORIES + MONEY_CATEGORIES +
                 OBFUSCATION_CATEGORIES + CONTROL_CATEGORIES
 
+        /**
+         * Categories that must carry at least one SCAM row: every scored category except
+         * `legit_control`, whose rows are controls by definition. Demanding a scam row inside the
+         * control category would be a permanent red and would teach the lane to ignore the gate.
+         */
+        private val SCAM_REQUIRED_CATEGORIES: List<String> =
+            KNOWN_CATEGORIES.filter { it !in CONTROL_CATEGORIES }
+
         /** The only language labels the report and the recall breakdown understand. */
         private val KNOWN_LANGUAGES = listOf("hinglish", "english", "devanagari", "mixed")
+
+        /** The script the corpus carries no legitimate-text evidence in - named by the gate message. */
+        private const val DEVANAGARI = "devanagari"
+
+        /** Scope label of the whole-corpus and whole-category roll-up cells. */
+        private const val OVERALL_SCOPE = "overall"
+
+        /** `cell_state` of a cell with no rows at all: published as empty, never as a percentage. */
+        private const val EMPTY_STATE = "EMPTY"
+
+        /** The three hard requirements the coverage gate enforces, and how a cell renders its gate. */
+        private const val SCAM_REQUIREMENT = "scam>=1"
+        private const val DEVANAGARI_CONTROL_REQUIREMENT = "devanagari-control>=1"
+        private const val GATE_NOT_REQUIRED = "-"
+        private const val GATE_OPTIONAL = "optional"
+        private const val GATE_PASS = "required, pass"
+        private const val GATE_FAIL = "required, FAIL"
 
         /** Doc wording for the disconnection verbs (`DETECTION_FIXTURES.md`, LegitScamPairsTest). */
         private val DISCONNECT_WORDS = listOf("kaat", "katega", "band", "cut")

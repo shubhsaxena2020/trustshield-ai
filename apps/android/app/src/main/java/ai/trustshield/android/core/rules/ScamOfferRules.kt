@@ -335,6 +335,46 @@ internal val OFFER_THREAT_RULES: List<Rule> = listOf(
             ),
         ),
     ),
+    Rule(
+        titleHinglish = "Work from home job mein per-day kamai ka laalach",
+        detail = "Message kaam ke liye 'Rs 2,000 per day' jaisa rate ya 'ghar se Rs 15,000 monthly " +
+            "kamayein' jaisa dawa karta hai - aur usi message mein pehle deposit ya fee bhejne ko " +
+            "kehta hai. Asli employer kaam shuru karne se pehle candidate se paisa nahi maangta, " +
+            "isliye yeh kamai ka laalach stage 2 hai, akela scam ka saboot nahi.",
+        severity = Severity.LOW,
+        strength = Strength.WEAK,
+        patterns = listOf(
+            // "work from home part time job: daily 3 ghante kaam, Rs 2,000 per day"
+            rx(
+                """\b(?:kaam|job|jobs|naukri|task|tasks|work|typing|data entry|part[- ]?time|""" +
+                    """internship)\b[^.!?\n]{0,48}?(?:rs\.?|inr|₹|rupees|rupaye)\s?\d[\d,]{2,}""" +
+                    """[\s-]{0,3}(?:per|/)\s?(?:day|din|task|hour|ghanta)\b""",
+            ),
+            // "Rs 300 per task ... work from home job" - the rate first, the work noun after
+            rx(
+                """(?:rs\.?|inr|₹|rupees|rupaye)\s?\d[\d,]{2,}[\s-]{0,3}(?:per|/)\s?""" +
+                    """(?:day|din|task|hour|ghanta)\b[^.!?\n]{0,28}?""" +
+                    """\b(?:kaam|job|jobs|naukri|task|tasks|work|typing|data entry|""" +
+                    """part[- ]?time|internship)\b""",
+            ),
+            // "Part time data entry job, ghar se Rs 15,000 monthly kamayein"
+            rx(
+                """(?:rs\.?|inr|₹|rupees|rupaye)\s?\d[\d,]{2,}[\s-]{0,3}""" +
+                    """(?:monthly|mahine|mahina|per month|महीने)\b[^.!?\n]{0,24}?""" +
+                    """\b(?:kamayein|kamao|kamai|kamana|kama sakte|earn|earning|earnings)\b""",
+            ),
+        ),
+        skip = SKIP_NO_FEE_ADVICE,
+        // The bait alone is an advertisement. It is only this module's stage 2 when the same
+        // message also moves the reader's money *towards the sender* before the work exists - a
+        // deposit/fee word **and** a pre-payment direction. "Earn up to Rs 1,200 per day, no
+        // joining fee" and a salaried posting that quotes a monthly figure name no such pair.
+        requires = rx(
+            """(?=[\s\S]*\b(?:deposit|fee|fees|charge|charges|payment|paise|शुल्क|फीस|""" +
+                """डिपॉजिट|जमा)\b)(?=[\s\S]*\b(?:pehle|pahle|deposit|bhejo|bhej do|bhejiye|""" +
+                """transfer|jama|daal do|pay)\b)""",
+        ),
+    ),
 )
 
 // ---------------------------------------------------------------------------------------------

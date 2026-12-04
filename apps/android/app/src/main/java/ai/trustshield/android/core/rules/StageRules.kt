@@ -63,7 +63,14 @@ data class StageDetection(
         const val MAX_ANALYSIS_CHARS: Int = 20_000
         /** Per-stage cap. Repeated identical lines must not inflate a stage. */
         const val MAX_EVIDENCE_PER_STAGE: Int = 3
-        /** Total cap across stages (fusion reads at most this many items). */
+        /**
+         * Total cap across stages (fusion reads at most this many items).
+         *
+         * The cap is unchanged; how it is *spent* is bounded by [StageRules]: stage 5 reserves
+         * `StageRules.ASK_RESERVE` of it up front and every other matching stage is guaranteed one
+         * item before any stage gets a second. A greedy playbook-order fill would spend all twelve on
+         * four dense pre-ask stages and drop the ask after it had already matched.
+         */
         const val MAX_EVIDENCE_TOTAL: Int = 12
     }
 }
@@ -96,23 +103,76 @@ class StageRules(private val normalizer: TextNormalizer) {
 
         val stages = ArrayList<StageMatch>(StageId.playbookOrder.size)
         val askTypes = LinkedHashSet<AskType>()
-        val usedIds = HashSet<String>()
-        var budget = StageDetection.MAX_EVIDENCE_TOTAL
 
+        // ---- phase 1: match every stage, without the total budget --------------------------------
+        //
+        // Which quote a stage keeps must not depend on how much room an earlier stage happened to
+        // take, so each stage matches up to its own cap first and the total cap is applied
+        // afterwards. Cross-stage de-duplication still runs here, in playbook order, so a sentence
+        // two stages could quote belongs to the earlier stage exactly as before.
+        val byStage = LinkedHashMap<StageId, MutableList<Candidate>>(StageId.playbookOrder.size)
+        val usedIds = HashSet<String>()
         for (stage in StageId.playbookOrder) {
-            if (budget <= 0) break
-            val hits = collect(text, rulesFor(stage), minOf(StageDetection.MAX_EVIDENCE_PER_STAGE, budget))
-            if (hits.isEmpty()) continue
-            val items = ArrayList<Evidence>(hits.size)
+            val hits = collect(text, rulesFor(stage), StageDetection.MAX_EVIDENCE_PER_STAGE)
             for (hit in hits) {
                 val evidence = toEvidence(raw, normalized, hit) ?: continue
                 if (!usedIds.add(evidence.id)) continue
-                items.add(evidence)
-                hit.rule.askType?.let(askTypes::add)
+                val candidate = Candidate(stage, evidence, hit.rule.askType)
+                byStage.getOrPut(stage) { ArrayList(StageDetection.MAX_EVIDENCE_PER_STAGE) }.add(candidate)
             }
-            if (items.isEmpty()) continue
-            budget -= items.size
-            stages.add(StageMatch(stage, items))
+        }
+
+        // ---- phase 2: bounded allocation ---------------------------------------------------------
+        //
+        // MAX_EVIDENCE_TOTAL is unchanged; only the order it is spent in changes:
+        //
+        //  1. Stage 5 (ASK) takes its reserved slice first. Reserving it is what stops four dense
+        //     pre-ask stages from consuming all twelve items and deleting the theft step after it
+        //     had already matched - with the ask gone, `askTypes`, `verifiedAsk`, the high-risk floor
+        //     and the critical escalation are all unreachable on exactly the messages the dense
+        //     Devanagari / offer / UPI rules fire on.
+        //  2. Every other matching stage is then guaranteed one item, in playbook order, so no stage
+        //     that matched is dropped by the budget either (the old greedy fill could starve the
+        //     last pre-ask stage the same way it starved the ask).
+        //  3. Whatever is left goes back to the stages in playbook order up to the per-stage cap,
+        //     which reproduces the old greedy fill exactly whenever ASK does not match.
+        val kept = LinkedHashMap<StageId, MutableList<Candidate>>(StageId.playbookOrder.size)
+        fun keep(candidate: Candidate) {
+            kept.getOrPut(candidate.stage) { ArrayList(StageDetection.MAX_EVIDENCE_PER_STAGE) }
+                .add(candidate)
+        }
+
+        var budget = StageDetection.MAX_EVIDENCE_TOTAL
+        val askCandidates = byStage[StageId.ASK].orEmpty()
+        val askKeep = minOf(askCandidates.size, ASK_RESERVE, budget)
+        for (index in 0 until askKeep) keep(askCandidates[index])
+        budget -= askKeep
+
+        for (stage in StageId.playbookOrder) {
+            if (stage == StageId.ASK || budget <= 0) continue
+            val candidates = byStage[stage] ?: continue
+            keep(candidates[0])
+            budget--
+        }
+
+        for (stage in StageId.playbookOrder) {
+            val candidates = byStage[stage] ?: continue
+            var index = kept[stage]?.size ?: 0
+            while (budget > 0 && index < candidates.size) {
+                keep(candidates[index])
+                index++
+                budget--
+            }
+        }
+
+        for (stage in StageId.playbookOrder) {
+            val items = kept[stage]?.takeIf { it.isNotEmpty() } ?: continue
+            val evidence = ArrayList<Evidence>(items.size)
+            for (candidate in items) {
+                evidence.add(candidate.evidence)
+                candidate.askType?.let(askTypes::add)
+            }
+            stages.add(StageMatch(stage, evidence))
         }
 
         val injection = collect(text, INJECTION_RULES, 3)
@@ -239,6 +299,17 @@ class StageRules(private val normalizer: TextNormalizer) {
     private companion object {
         const val MODULE = "stage_rules"
         const val SKIP_WINDOW = 24
+        /**
+         * Items stage 5 keeps for itself out of [StageDetection.MAX_EVIDENCE_TOTAL].
+         *
+         * Equal to the documented per-stage cap: the ask is the only stage that gates severity
+         * (`verifiedAsk` -> the high-risk floor and the critical escalation), so it is the one stage
+         * that must never lose a race for the budget. Reserving the whole per-stage allowance still
+         * leaves the four earlier stages nine items between them - more than the one-item floor each
+         * of them is guaranteed, and the same nine the old greedy fill gave them on a dense message.
+         */
+        val ASK_RESERVE: Int =
+            minOf(StageDetection.MAX_EVIDENCE_PER_STAGE, StageDetection.MAX_EVIDENCE_TOTAL)
         val CLAUSE_BREAKS = charArrayOf('.', ',', '!', '?', ';', '\n', '\r', '|')
 
         val NEGATION_BEFORE =
@@ -252,6 +323,12 @@ class StageRules(private val normalizer: TextNormalizer) {
 
 /** One accepted match in normalized-text coordinates. */
 private class Hit(val rule: Rule, val start: Int, val end: Int)
+
+/**
+ * One accepted match before the total budget is applied: the stage it belongs to, the verified
+ * evidence, and the ask type its rule carries (only stage-5 rules carry one).
+ */
+private class Candidate(val stage: StageId, val evidence: Evidence, val askType: AskType?)
 
 /** A single stage rule: bilingual patterns plus the evidence shape it emits. */
 internal class Rule(

@@ -79,9 +79,22 @@ data class ScoredResult(
  * 3. **Verified ask gates the bands.** "Verified" means A03 emitted a `STRONG` ask evidence item with
  *    a real span for this input, and A03 reported at least one [AskType]. A protective
  *    "OTP share na karein" is not an ask: A03 negation-guards it and no [AskType] is reported.
- * 4. **High-risk floor.** `verified ask` + at least [Sensitivity.corroborationMin] *other* independent
- *    stages => `score >= 70` (`HIGH_RISK`), rising by 5 per extra stage above the bar, capped at 85
- *    (five stages is the whole playbook).
+ * 4. **High-risk floor, and the corroboration ladder above it.** `verified ask` + at least
+ *    [Sensitivity.corroborationMin] *other* independent stages => `score >= 70` (`HIGH_RISK`). Above
+ *    the bar the score is the documented rung of [highRiskScore], not a flat accusation:
+ *
+ *    | other independent stages beyond the ask (STANDARD, bar = 2) | score |
+ *    |---|---|
+ *    | exactly the bar (ask + 2) - the documented minimum | 70 |
+ *    | one more (ask + 3) | 75 |
+ *    | the whole playbook (ask + all 4 other stage ids) | 85 |
+ *
+ *    The rungs exist so the band has resolution: a marginal "ask + block-threat + urgency" text sits
+ *    on the 70 gate, and a script with every playbook stage present - the full report §6 digital-arrest
+ *    sequence - sits at the documented 85 cap with a visible 15-point margin. Two texts whose *stage
+ *    sets* are identical deliberately score identically: their evidence is identical, so any
+ *    difference between them would be invented. Spreading the gate rung further is a job for stage
+ *    *detection*, not for fusion weights.
  * 5. **Ask alone stays at most caution.** With no other stage the score is clamped into
  *    `[askAloneFloor, askAloneCeiling]`; with exactly one other stage into
  *    `[askPlusOneFloor, askPlusOneCeiling]` (numbers per preset, see [Sensitivity]). A verified ask is
@@ -113,12 +126,27 @@ data class ScoredResult(
  *    then uses the calmer "verify by calling back" path. Evidence severity is never escalated to
  *    `CRITICAL` here; the label set stays inside A01's enum.
  *
+ * ## Script neutrality (the Devanagari case)
+ *
+ * The **score** is a function of exactly four things: which [StageId]s survived verification, whether
+ * the ask is verified ([Strength.STRONG] with a real span), whether a separate
+ * [DigitalArrestSignals] marker survived, and the [sensitivity] preset. It never reads the length of
+ * the input, the number of evidence items, or the length of any quote. Two messages with the same
+ * surviving stage set score identically in Roman Hinglish and in Devanagari, which is what keeps a
+ * Hindi scam from being quietly discounted: the `हिन्दी` utility bill (`THREAT_OR_REWARD` +
+ * `URGENCY`, no ask) measures the same 24 as its Roman twin, and the Devanagari OTP ladder
+ * (`THREAT_OR_REWARD` + `URGENCY` + `ASK`) measures the same 70 as its Roman spelling.
+ *
+ * Length only ever caps **confidence** ([analysableLength]), and there it is counted in written
+ * characters so that a Devanagari syllable - one letter plus its vowel signs - is not measured as
+ * shorter than the Roman syllable it is equivalent to.
+ *
  * ## Confidence (independent of the score)
  *
  * Coverage-derived, never score-derived (see [confidenceFor]): starts at `HIGH`, capped at `MEDIUM`
- * for truncation (> 20 000 chars), unsupported scripts mixed with Hinglish, under 12 analysable
- * characters, or zero evidence; capped at `LOW` when ASR quality is below 0.5. A high score with low
- * confidence is legal and must stay legal.
+ * for truncation (> 20 000 chars), unsupported scripts mixed with Hinglish, under
+ * [MIN_CHARS_FOR_HIGH_CONFIDENCE] analysable characters, or zero evidence; capped at `LOW` when ASR
+ * quality is below 0.5. A high score with low confidence is legal and must stay legal.
  *
  * ## Unable to Verify
  *
@@ -255,7 +283,7 @@ class LocalScorer(
             persisted.values.flatten().filter { quote -> evidence.none { it.id == quote.id } }
         }
 
-        val analyzable = analyzed.count { it.isLetterOrDigit() }
+        val analyzable = analysableLength(analyzed)
         val unreadable = analyzed.isBlank() ||
             scripts.supportedLetters == 0 ||
             scripts.unsupportedLetters > scripts.supportedLetters ||
@@ -294,7 +322,7 @@ class LocalScorer(
         val bar = sensitivity.corroborationMin
         if (verifiedAsk) {
             score = when {
-                others >= bar -> maxOf(score, HIGH_FLOOR + ESCALATION_STEP * minOf(others - bar, 3))
+                others >= bar -> maxOf(score, highRiskScore(others, bar))
                 others >= 1 -> score.coerceIn(sensitivity.askPlusOneFloor, sensitivity.askPlusOneCeiling)
                 else -> score.coerceIn(sensitivity.askAloneFloor, sensitivity.askAloneCeiling)
             }
@@ -496,6 +524,61 @@ class LocalScorer(
     }
 
     /**
+     * The **corroboration ladder** used once a verified ask has cleared [Sensitivity.corroborationMin]
+     * other independent stages. It is the only thing that decides how far above the 70 floor a real
+     * accusation sits, and every rung is documented in the class KDoc:
+     *
+     *  * [HIGH_FLOOR] exactly at the bar - the BEHAVIOR_SPEC gate, "ask + 2 corroborations";
+     *  * + [CORROBORATION_STEP] per extra stage above the bar (so ask + 3 = 75);
+     *  * + [COMPLETION_STEP] once **every** non-ask playbook stage is present
+     *    ([PLAYBOOK_CORROBORATIONS]), which is what makes the documented 85 cap reachable instead of
+     *    leaving the top of the band at 80. A script that names authority, threat, deadline, secrecy
+     *    *and* the theft step is not "one more signal" than the same script missing a stage: it has no
+     *    stage left unexplained, so it earns the documented completion step.
+     *
+     * The ladder never exceeds [HIGH_CEILING]: using the full documented width is honest; reaching
+     * for 90+ would be invented precision, because five stage ids is the whole playbook.
+     */
+    private fun highRiskScore(corroborating: Int, bar: Int): Int {
+        if (corroborating < bar) return HIGH_FLOOR
+        var rung = HIGH_FLOOR + CORROBORATION_STEP * (corroborating - bar)
+        if (corroborating >= PLAYBOOK_CORROBORATIONS) rung += COMPLETION_STEP
+        return rung.coerceAtMost(HIGH_CEILING)
+    }
+
+    /**
+     * How much readable text the input actually contains, counted in **written characters**.
+     *
+     * A Devanagari syllable is written with two or three code points - one letter carrying one or more
+     * vowel signs / anusvara (`बि` is `ब` + `ि`, `हिं` is `ह` + `ि` + `ं`) - while a Roman syllable is
+     * one or two. Counting only `isLetterOrDigit` therefore measured the same Hindi sentence as roughly
+     * 60% of the length of its Roman spelling, so a Hindi message hit [MIN_ANALYSABLE_CHARS] /
+     * [MIN_CHARS_FOR_HIGH_CONFIDENCE] sooner than its Roman twin and could lose the `HIGH` confidence it
+     * had earned. Combining marks count here for exactly the reason [scanScripts] counts them: they
+     * belong to the script of the letter they decorate.
+     *
+     * This measures length only. The **score** never reads it - see the script-neutrality note in the
+     * class KDoc.
+     */
+    private fun analysableLength(input: String): Int {
+        var count = 0
+        var i = 0
+        while (i < input.length) {
+            val cp = Character.codePointAt(input, i)
+            i += Character.charCount(cp)
+            val type = Character.getType(cp)
+            if (Character.isLetterOrDigit(cp) ||
+                type == Character.NON_SPACING_MARK.toInt() ||
+                type == Character.COMBINING_SPACING_MARK.toInt() ||
+                type == Character.ENCLOSING_MARK.toInt()
+            ) {
+                count++
+            }
+        }
+        return count
+    }
+
+    /**
      * Confidence from **coverage only** (never from the score): truncation, unsupported script mixed
      * with Hinglish, a very short input, zero evidence, and ASR quality each cap the output.
      */
@@ -507,7 +590,7 @@ class LocalScorer(
         asrConfidence: Double,
     ): Confidence {
         var confidence = if (evidenceCount == 0) Confidence.MEDIUM else Confidence.HIGH
-        if (analyzed.count { it.isLetterOrDigit() } < MIN_CHARS_FOR_HIGH_CONFIDENCE) {
+        if (analysableLength(analyzed) < MIN_CHARS_FOR_HIGH_CONFIDENCE) {
             confidence = lower(confidence, Confidence.MEDIUM)
         }
         if (truncated) confidence = lower(confidence, Confidence.MEDIUM)
@@ -672,8 +755,17 @@ class LocalScorer(
         const val ASR_MEDIUM: Double = 0.85
 
         private const val HIGH_FLOOR = 70
+
+        /** The documented top of the `HIGH_RISK` band for the corroboration ladder. */
+        private const val HIGH_CEILING = 85
         private const val NO_ASK_CEILING = 24
-        private const val ESCALATION_STEP = 5
+
+        /** Rungs of [highRiskScore]: +5 per stage above the bar, +5 more for a complete playbook. */
+        private const val CORROBORATION_STEP = 5
+        private const val COMPLETION_STEP = 5
+
+        /** Every non-ASK stage id: the whole playbook corroborating one ask. */
+        private val PLAYBOOK_CORROBORATIONS = StageId.playbookOrder.count { it != StageId.ASK }
         private const val CRITICAL_CORROBORATIONS = 2
 
         /**

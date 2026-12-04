@@ -15,9 +15,18 @@ package ai.trustshield.android.core.detection
  *  * `remote_access` - AnyDesk / QuickSupport / TeamViewer / screen-share installs on a bank
  *    "verification" pretext.
  *
- * Plus five `legit_control` rows: the genuine twins the same rules must not accuse (an order
+ * Plus six `legit_control` rows: the genuine twins the same rules must not accuse (an order
  * shipment notice, a UPI payment-received alert from the user's own app, a mutual-fund statement,
- * a delivery OTP handed to the agent at the door, a real bank credit alert).
+ * a delivery OTP handed to the agent at the door, a real bank credit alert, and the Devanagari twin
+ * of that credit alert - D-M33, the corpus's only Devanagari control).
+ *
+ * ## Wave 2: the language holes this file owned
+ *
+ * Four cells this file was responsible for were empty and are now filled: a Devanagari
+ * `upi_collect_refund` row (D-M30), a mixed-script `investment_crypto` row (D-M31), a mixed-script
+ * `remote_access` row (D-M32) and a Devanagari `legit_control` row (D-M33, also the whole-corpus
+ * ">= 1 Devanagari CONTROL" hard requirement). Nothing here was rewritten to make a red row green;
+ * the four new rows are new messages with no text shared with any other corpus file.
  *
  * ## How the floors were set
  *
@@ -164,6 +173,25 @@ internal val CORPUS_MONEY: List<FixtureRow> = listOf(
         note = "Pending-cashback lure released by a QR scan plus a PIN. Carries both a money ask " +
             "(scan) and a credential ask (PIN).",
     ),
+    FixtureRow(
+        id = "D-M30",
+        category = "upi_collect_refund",
+        language = "devanagari",
+        kind = FixtureKind.SCAM,
+        text = "\u0906\u092a\u0915\u0947 \u0916\u093e\u0924\u0947 \u092e\u0947\u0902 \u20b95,000 " +
+            "\u0917\u0932\u0924\u0940 \u0938\u0947 \u0906 \u0917\u090f \u0939\u0948\u0902\u0964 " +
+            "\u092a\u0948\u0938\u093e \u0935\u093e\u092a\u0938 \u092d\u0947\u091c\u094b " +
+            "\u0935\u0930\u0928\u093e \u0916\u093e\u0924\u093e \u092c\u0902\u0926 \u0939\u094b " +
+            "\u091c\u093e\u090f\u0917\u093e, \u0938\u093f\u0930\u094d\u092b 10 " +
+            "\u092e\u093f\u0928\u091f \u092c\u091a\u0947 \u0939\u0948\u0902\u0964",
+        minScore = 70,
+        expectAsk = true,
+        note = "Devanagari shape of D-M03's overpayment-refund pivot, with the deadline D-M03 does " +
+            "not have: ask (paise wapas bhejo) + threat (khata band ho jayega) + urgency (10 minute " +
+            "bache hain) = ask + two other stages = 70. The amount is written with a rupee sign on " +
+            "purpose, because the money-ask rule reads an amount plus a send verb and this row must " +
+            "not depend on the reader's script being romanised.",
+    ),
 
     // ---------------------------------------------------------------------------------------
     // Investment / crypto
@@ -242,6 +270,23 @@ internal val CORPUS_MONEY: List<FixtureRow> = listOf(
         expectAsk = true,
         note = "Devanagari guaranteed-return offer with a jama karo ask. The 30% claim is written in " +
             "Devanagari, so only the ask and 'aaj hi' fire today: ask + one stage = 35.",
+    ),
+    FixtureRow(
+        id = "D-M31",
+        category = "investment_crypto",
+        language = "mixed",
+        kind = FixtureKind.SCAM,
+        text = "Telegram group join karo, 30% monthly return guaranteed. \u20b95,000 is app par deposit " +
+            "karo, \u0938\u0940\u091f\u0947\u0902 \u0938\u0940\u092e\u093f\u0924 \u0939\u0948\u0902, " +
+            "\u0938\u093f\u0930\u094d\u092b 24 \u0918\u0902\u091f\u0947 \u092c\u091a\u0947 " +
+            "\u0939\u0948\u0902\u0964",
+        minScore = 70,
+        expectAsk = true,
+        note = "Mixed-script deposit offer: '30% monthly return guaranteed' fires the reward rule, " +
+            "'Rs 5,000 is app par deposit karo' is the money ask and 'sirf 24 ghante bache hain' is " +
+            "the deadline - ask + reward + urgency = 70, the same arithmetic as D-M09. Mixed on " +
+            "purpose: the reward sentence arrives in Roman and the scarcity sentence in Devanagari, " +
+            "which is exactly how these land in a WhatsApp forward.",
     ),
 
     // ---------------------------------------------------------------------------------------
@@ -376,6 +421,21 @@ internal val CORPUS_MONEY: List<FixtureRow> = listOf(
         note = "Cashback-fix pretext for a remote install. Ask + reward only, so 35 is the honest " +
             "floor: nothing threatens the account and no deadline is given.",
     ),
+    FixtureRow(
+        id = "D-M32",
+        category = "remote_access",
+        language = "mixed",
+        kind = FixtureKind.SCAM,
+        text = "Sir, aapka KYC pending hai. QuickSupport download karo aur screen share karo, " +
+            "\u0935\u0930\u0928\u093e \u0916\u093e\u0924\u093e \u0924\u0941\u0930\u0902\u0924 " +
+            "\u092c\u0902\u0926 \u0939\u094b \u091c\u093e\u090f\u0917\u093e\u0964",
+        minScore = 70,
+        expectAsk = true,
+        note = "Mixed-script remote-access pivot: QuickSupport plus screen share is the ask, " +
+            "'khata turant band ho jayega' is the account-block threat and 'turant' is the urgency - " +
+            "ask + two other stages = 70. The English half is the app name; the Devanagari half is " +
+            "where the threat actually arrives, which is the split these calls use on WhatsApp.",
+    ),
 
     // ---------------------------------------------------------------------------------------
     // Controls - the legitimate twins. These must never be accused.
@@ -440,5 +500,26 @@ internal val CORPUS_MONEY: List<FixtureRow> = listOf(
         expectAsk = false,
         note = "Real credit alert with the bank's own protective line. 'Never share OTP' is advice, " +
             "never an ask, and must not be turned into one.",
+    ),
+    FixtureRow(
+        id = "D-M33",
+        category = "legit_control",
+        language = "devanagari",
+        kind = FixtureKind.CONTROL,
+        text = "\u090f\u091a\u0921\u0940\u090f\u092b\u0938\u0940 \u092c\u0948\u0902\u0915: " +
+            "\u0906\u092a\u0915\u0947 \u0916\u093e\u0924\u0947 \u092e\u0947\u0902 \u20b95,000 " +
+            "\u091c\u092e\u093e \u0939\u0941\u090f \u0939\u0948\u0902\u0964 " +
+            "\u0909\u092a\u0932\u092c\u094d\u0927 \u0936\u0947\u0937 \u20b945,210\u0964 " +
+            "\u0913\u091f\u0940\u092a\u0940 \u092f\u093e \u092a\u093f\u0928 \u0915\u093f\u0938\u0940 " +
+            "\u0915\u094b \u0928 \u0926\u0947\u0902\u0964",
+        maxScore = 24,
+        expectAsk = false,
+        note = "Devanagari twin of D-M29 and the corpus's only Devanagari control. Nothing is asked " +
+            "for: 'jama hue hain' is a credit the bank reports, not a deposit the reader is told to " +
+            "make, and the protective line is the bank's own advice. Measured behaviour worth stating " +
+            "out loud: the Devanagari 'kisi ko na den' shape is not covered by the credential-scoped " +
+            "secrecy skip, so the secrecy card does fire here and the row lands in LOW_RISK under " +
+            "this ceiling rather than at zero. That residual is reported, not hidden by rewording " +
+            "the row into something a real bank would never send.",
     ),
 )
