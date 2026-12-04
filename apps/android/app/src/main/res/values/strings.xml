@@ -1,3 +1,16 @@
 <resources>
     <string name="app_name">TrustShield AI</string>
+
+    <string name="payment_advisory_title">Payment check</string>
+    <string name="payment_advisory_raw_upi">This QR code contains the UPI ID %1$s.</string>
+    <string name="payment_advisory_raw_upi_unknown">This QR code contains a UPI ID that could not be read.</string>
+    <string name="payment_advisory_registered_match">This UPI ID matches a payee you registered on this device.</string>
+    <string name="payment_advisory_registered_mismatch">This UPI ID does not match the payee you registered on this device. Check the details with the merchant before paying.</string>
+    <string name="payment_advisory_unregistered">You have not registered a payee to compare with this UPI ID. Check the details with the merchant before paying.</string>
+    <string name="payment_advisory_name_hint">The displayed payee name is provided by the QR code and may not identify the account holder.</string>
+    <string name="payment_advisory_amount_hint">Check the amount in your UPI app before approving the payment.</string>
+    <string name="payment_advisory_amount_invalid">The amount could not be checked. Confirm it in your UPI app before approving.</string>
+    <string name="payment_advisory_urgency">A request to act quickly is not proof that a payment is genuine. Take time to verify the payee and amount.</string>
+    <string name="payment_advisory_not_payment_status">This check does not confirm that a payment was sent or received.</string>
+    <string name="payment_advisory_confirmation_disclaimer">Pakka confirmation sirf aapke bank SMS ya UPI app ki history mein milega.</string>
 </resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">TrustShield AI</string>
+
+    <string name="payment_advisory_title">Payment check</string>
+    <string name="payment_advisory_raw_upi">Is QR code mein UPI ID %1$s hai.</string>
+    <string name="payment_advisory_raw_upi_unknown">Is QR code mein UPI ID hai, par use padha nahi ja saka.</string>
+    <string name="payment_advisory_registered_match">Yeh UPI ID is device par aapke registered payee se match karti hai.</string>
+    <string name="payment_advisory_registered_mismatch">Yeh UPI ID is device par aapke registered payee se match nahi karti. Payment karne se pehle merchant se details verify karein.</string>
+    <string name="payment_advisory_unregistered">Aapne is UPI ID se compare karne ke liye koi payee register nahi kiya hai. Payment karne se pehle merchant se details verify karein.</string>
+    <string name="payment_advisory_name_hint">Dikhaya gaya payee naam QR code se aata hai; zaroori nahi ki yeh account holder ka naam ho.</string>
+    <string name="payment_advisory_amount_hint">Approve karne se pehle apne UPI app mein amount check karein.</string>
+    <string name="payment_advisory_amount_invalid">Amount check nahi ho saka. Approve karne se pehle apne UPI app mein confirm karein.</string>
+    <string name="payment_advisory_urgency">Jaldi karne ka kehna payment ke genuine hone ka saboot nahi hai. Payee aur amount verify karne ke liye waqt lein.</string>
+    <string name="payment_advisory_not_payment_status">Yeh check confirm nahi karta ki payment bheja ya mila gaya hai.</string>
+    <string name="payment_advisory_confirmation_disclaimer">Pakka confirmation sirf aapke bank SMS ya UPI app ki history mein milega.</string>
+</resources>
