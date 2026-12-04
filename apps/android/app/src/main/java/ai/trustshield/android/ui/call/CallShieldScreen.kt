@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,12 +32,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -161,7 +171,10 @@ private fun Header(state: CallUiState, onEvent: (CallEvent) -> Unit) {
                     text = CallShieldCopy.title.forLanguage(language),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    // CS-3: heading navigation was dead on this whole destination. The title is the
+                    // top-level heading; its own node, so the subtitle below stays a separate stop.
+                    modifier = Modifier.semantics { heading() }
                 )
                 Text(
                     text = CallShieldCopy.subtitle.forLanguage(language),
@@ -199,9 +212,48 @@ private fun Header(state: CallUiState, onEvent: (CallEvent) -> Unit) {
 private fun WarningBanner(alert: CallAlert, state: CallUiState) {
     val language = state.language
     val presentation = RiskToneCopy.of(alert.tone)
+    val toneLabel = presentation.label.forLanguage(language)
     val body = CallShieldCopy.warning(alert.severity).forLanguage(language)
     val noAccusation = CallShieldCopy.noAccusation.forLanguage(language)
     val bannerScroll = rememberScrollState()
+
+    // CS-1 (HIGH). The banner is the one element that must interrupt, so it is a live region — but
+    // only while a session is live. After Stop the alert stays on screen as the record of why it
+    // fired, and that record is history, not an interruption, so the property is simply not set (the
+    // same reason the recreated process is silent: the host keeps no saved state, so a new process
+    // starts with no alert and nothing armed).
+    val sessionLive = state.phase == SessionPhase.LISTENING || state.phase == SessionPhase.PAUSED
+    val highRisk = alert.tone == RiskTone.RED
+    // "Polite, then assertive": a caution queues behind whatever the user is hearing, the high-risk
+    // band interrupts. Compose has no "off" value, so `null` means the region is not armed at all.
+    // A spoken pass (A11Y_AUDIT §8) must record whether an assertive announcement and the focus move
+    // below are heard as one interruption or as two — that cannot be predicted from source.
+    val liveMode = when {
+        !sessionLive -> null
+        highRisk -> LiveRegionMode.Assertive
+        else -> LiveRegionMode.Polite
+    }
+
+    // The reducer rebuilds an identical [CallAlert] for every later chunk in the same state, so the
+    // alert's own identity is the "changed state" key: keying on it is what keeps the announcement
+    // single-shot, exactly as [CallUiState.hapticPulses] fires once per transition into high risk
+    // rather than once per ASR chunk.
+    val alertKey = CallShieldScreenCopy.alertKey(alert)
+    var announcedKey by remember { mutableStateOf<String?>(null) }
+    val bannerFocus = remember { FocusRequester() }
+
+    LaunchedEffect(alertKey, sessionLive) {
+        if (!sessionLive || alertKey == announcedKey) return@LaunchedEffect
+        announcedKey = alertKey
+        // Only an escalation into high risk *takes* focus; a caution is announced politely and left
+        // where the user is. Moving focus is best effort and never re-runs on recomposition.
+        if (!highRisk) return@LaunchedEffect
+        // Two frames: a request made while the banner is still being placed throws, and TalkBack only
+        // follows focus that was requested after the node existed.
+        withFrameNanos { }
+        withFrameNanos { }
+        bannerFocus.requestFocus()
+    }
 
     Surface(
         modifier = Modifier
@@ -212,8 +264,16 @@ private fun WarningBanner(alert: CallAlert, state: CallUiState) {
             // and letting the banner scroll keeps the warning on screen *and* keeps the page usable.
             // TalkBack is unaffected by the cap: the merged description below is read in full.
             .heightIn(max = 240.dp)
+            .focusRequester(bannerFocus)
+            .focusable()
             .semantics(mergeDescendants = true) {
-                contentDescription = body + " " + noAccusation
+                // CS-2 (HIGH): "Zyada khatra. <warning> <no-accusation>" — the risk word comes first,
+                // because a listener has to know how bad it is before the paragraph starts, and
+                // RiskToneSemantics requires every composite to carry its tone. The previous
+                // description was body + noAccusation, so the label drawn inside the banner was
+                // never spoken.
+                contentDescription = toneLabel + ". " + body + " " + noAccusation
+                liveMode?.let { liveRegion = it }
             },
         color = alert.tone.container(),
         contentColor = alert.tone.onContainer()
@@ -232,7 +292,7 @@ private fun WarningBanner(alert: CallAlert, state: CallUiState) {
                 Spacer(Modifier.width(TsTokens.SpacingMd))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = presentation.label.forLanguage(language),
+                        text = toneLabel,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = alert.tone.onContainer()
@@ -435,6 +495,8 @@ private fun RiskMeter(state: CallUiState) {
     val toneLabel = presentation.label.forLanguage(language)
     val toneDescription = presentation.contentDescription.forLanguage(language)
     val confidenceLabel = CallShieldCopy.confidenceLevel(state.confidence).forLanguage(language)
+    val riskHeading = CallShieldCopy.riskHeading.forLanguage(language)
+    val confidenceHeading = CallShieldCopy.confidenceHeading.forLanguage(language)
     val filled = state.tone.ordinal + 1
 
     val containerColor by animateColorAsState(
@@ -444,71 +506,95 @@ private fun RiskMeter(state: CallUiState) {
     )
 
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) {
-                contentDescription = "$toneLabel. $toneDescription. " +
-                    CallShieldCopy.confidenceHeading.forLanguage(language) + ": " + confidenceLabel
-            },
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(TsTokens.CornerLarge),
         color = containerColor,
         contentColor = state.tone.onContainer()
     ) {
         Column(Modifier.padding(TsTokens.SpacingLg)) {
-            Text(
-                text = CallShieldCopy.riskHeading.forLanguage(language),
-                style = MaterialTheme.typography.bodySmall
-            )
-            Spacer(Modifier.height(TsTokens.SpacingXs))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GlyphBadge(
-                    glyph = presentation.glyph,
-                    background = state.tone.accent(),
-                    foreground = Color.White
-                )
-                Spacer(Modifier.width(TsTokens.SpacingMd))
+            // CS-4: risk and confidence are two readings, so they are two nodes. Merging them into
+            // one `contentDescription` (the previous behaviour) replaced both explainer sentences
+            // with that description, so neither sentence below was ever spoken by any node.
+            //
+            // The risk reading carries its own explainer, and the confidence reading carries its own,
+            // so the two stops are each complete and the reading order matches the drawing order.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {
+                        // CS-3: the risk section is a sub-heading, so heading navigation can leave
+                        // the title and land on the two readings.
+                        heading()
+                        contentDescription = riskHeading + ". " + toneLabel + ". " + toneDescription +
+                            ". " + CallShieldCopy.riskExplainer.forLanguage(language)
+                    }
+            ) {
                 Text(
-                    text = toneLabel,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    text = riskHeading,
+                    style = MaterialTheme.typography.bodySmall
                 )
-            }
-
-            Spacer(Modifier.height(TsTokens.SpacingMd))
-
-            // Four static segments: a shape for the tone, not a fabricated score.
-            Row(Modifier.fillMaxWidth()) {
-                repeat(4) { index ->
-                    if (index > 0) Spacer(Modifier.width(TsTokens.SpacingXs))
-                    val on = index < filled
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(10.dp)
-                            .background(
-                                color = if (on) state.tone.accent() else state.tone.onContainer().copy(alpha = 0.25f),
-                                shape = RoundedCornerShape(TsTokens.CornerSmall)
-                            )
+                Spacer(Modifier.height(TsTokens.SpacingXs))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GlyphBadge(
+                        glyph = presentation.glyph,
+                        background = state.tone.accent(),
+                        foreground = Color.White
+                    )
+                    Spacer(Modifier.width(TsTokens.SpacingMd))
+                    Text(
+                        text = toneLabel,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
                     )
                 }
+
+                Spacer(Modifier.height(TsTokens.SpacingMd))
+
+                // Four static segments: a shape for the tone, not a fabricated score.
+                Row(Modifier.fillMaxWidth()) {
+                    repeat(4) { index ->
+                        if (index > 0) Spacer(Modifier.width(TsTokens.SpacingXs))
+                        val on = index < filled
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(10.dp)
+                                .background(
+                                    color = if (on) state.tone.accent() else state.tone.onContainer().copy(alpha = 0.25f),
+                                    shape = RoundedCornerShape(TsTokens.CornerSmall)
+                                )
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(TsTokens.SpacingMd))
+
+                Text(
+                    text = CallShieldCopy.riskExplainer.forLanguage(language),
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
 
             Spacer(Modifier.height(TsTokens.SpacingMd))
 
-            Text(
-                text = CallShieldCopy.confidenceHeading.forLanguage(language) + ": " + confidenceLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium
-            )
-            Text(
-                text = CallShieldCopy.confidenceExplainer.forLanguage(language),
-                style = MaterialTheme.typography.bodySmall
-            )
-            Spacer(Modifier.height(TsTokens.SpacingSm))
-            Text(
-                text = CallShieldCopy.riskExplainer.forLanguage(language),
-                style = MaterialTheme.typography.bodySmall
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = confidenceHeading + ": " + confidenceLabel + ". " +
+                            CallShieldCopy.confidenceExplainer.forLanguage(language)
+                    }
+            ) {
+                Text(
+                    text = confidenceHeading + ": " + confidenceLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = CallShieldCopy.confidenceExplainer.forLanguage(language),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
     }
 }
@@ -524,7 +610,11 @@ private fun StageChips(state: CallUiState) {
         Text(
             text = CallShieldCopy.whyStages.forLanguage(language),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // CS-3: this line introduces the five chips, so it is the stage list's sub-heading; a
+            // heading gesture now jumps from the risk reading straight to the stages instead of
+            // swiping through them.
+            modifier = Modifier.semantics { heading() }
         )
         state.stages.forEach { chip ->
             StageChipRow(chip = chip, language = language, reducedMotion = state.reducedMotion)
@@ -631,7 +721,10 @@ private fun HeldAlertCard(state: CallUiState, onEvent: (CallEvent) -> Unit) {
         Text(
             text = CallShieldCopy.lowConfidenceTitle.forLanguage(language),
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            // CS-3: each degraded-state card opens with a sub-heading, so heading navigation can
+            // reach "why the alert is on hold" without swiping the whole page.
+            modifier = Modifier.semantics { heading() }
         )
         Spacer(Modifier.height(TsTokens.SpacingSm))
         Text(
@@ -661,7 +754,8 @@ private fun PermissionCard(
         Text(
             text = CallShieldCopy.permissionDeniedTitle.forLanguage(language),
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() }
         )
         Spacer(Modifier.height(TsTokens.SpacingSm))
         Text(
@@ -697,7 +791,8 @@ private fun RecognizerCard(
         Text(
             text = CallShieldCopy.recognizerUnavailableTitle.forLanguage(language),
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() }
         )
         Spacer(Modifier.height(TsTokens.SpacingSm))
         Text(
@@ -741,7 +836,8 @@ private fun UnableToVerifyCard(state: CallUiState) {
         Text(
             text = CallShieldCopy.unableToVerifyTitle.forLanguage(language),
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() }
         )
         Spacer(Modifier.height(TsTokens.SpacingSm))
         Text(
@@ -888,6 +984,17 @@ private fun GlyphBadge(glyph: String, background: Color, foreground: Color) {
  * this file may hardcode a bare user-visible English sentence.
  */
 internal object CallShieldScreenCopy {
+
+    /**
+     * Identity of a released alert as far as an *interruption* is concerned: its severity, its tone
+     * and the stages it cites. The reducer rebuilds an equal [CallAlert] for every later chunk in the
+     * same state, so an unchanged key means "nothing new was released" — the warning banner's live
+     * region and its single focus move are keyed on this, the way the haptic pulse is keyed on the
+     * transition into high risk instead of on every ASR chunk.
+     */
+    fun alertKey(alert: CallAlert): String =
+        alert.severity.name + "|" + alert.tone.name + "|" +
+            alert.stages.joinToString(",") { it.name }
 
     /** Session state, read as the first clause of the polled status summary. */
     fun phase(phase: SessionPhase): ToneCopy = when (phase) {

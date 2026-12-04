@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -47,6 +49,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -161,7 +164,9 @@ fun QrGuardScreen(
  *    UI_SPEC "Camera denied/no decode — never call no-decode 'tamper'"), so the unreadable wording
  *    only ever describes the QR as unreadable and names the safe next step;
  *  - the **registered id and the id read off the QR are never merged into one sentence**, because
- *    the printed name is spoofable and the trusted identity is not.
+ *    the printed name is spoofable and the trusted identity is not. When the panel's state sentence
+ *    carries both (QR-1) they stay two sentences with two different openings, so "QR se mila" can
+ *    never be heard as "register kiya".
  */
 internal object QrA11yCopy {
 
@@ -171,6 +176,19 @@ internal object QrA11yCopy {
     )
 
     private val cameraPrefix = ToneCopy("Camera panel — ", "Camera panel — ")
+
+    /**
+     * Accessible name of the re-register control (QR-2).
+     *
+     * It names the control, then both ways to reach the PIN gate: the TalkBack double-tap that the
+     * semantics `onClick` provides and the 5-second hold that stays the sighted shortcut. The PIN —
+     * not the hold — is the secret, so the announcement must not imply that only holding works.
+     */
+    val reRegisterAction = ToneCopy(
+        "Naya QR register karein. Double-tap karein ya 5 second dabaye rakhein. PIN lagega.",
+        "Register a new QR. Double-tap, or press and hold for 5 seconds. The PIN is required.",
+        "नया QR रजिस्टर करें। डबल-टैप करें या 5 सेकंड दबाकर रखें। PIN लगेगा।"
+    )
 
     /**
      * The camera state as one honest sentence, for the panel's `stateDescription`.
@@ -256,6 +274,41 @@ internal object QrA11yCopy {
     } else {
         ToneCopy("register kiye ID se alag hai", "differs from a registered ID").text(lang)
     }
+
+    /**
+     * What the signal panel *says as state*, including the masked ids the banner already shows when
+     * the alert is up (QR-1).
+     *
+     * The two ids are folded into this one sentence — and their visible `Text`s are removed from the
+     * semantics tree — so the announcement a live region makes is self-contained: a screen-reader
+     * user who never swipes still hears which id the QR produced and which ids this phone trusts.
+     * The value only changes when the signal, the language or the frozen alert changes, never per
+     * frame, so the polite live region fires once per changed signal.
+     */
+    fun signalState(
+        presentation: QrSignalPresentation,
+        alert: MismatchAlert?,
+        lang: QrLanguage
+    ): String {
+        val head = presentation.contentDescription.text(lang)
+        if (alert == null) return head
+        return head + ". " +
+            observedPayee(alert.observedMasked, alert.observedName, lang) + ". " +
+            expectedPayees(alert.expectedMasked, lang)
+    }
+
+    /**
+     * Selected/unselected wording for one language chip (QR-4).
+     *
+     * `selectable` already sets the `Selected` boolean, but the words TalkBack derives from it are
+     * the platform's own and are not translated, so the chip states its selection in the app's
+     * current language on top of it — the same contract `Settings` uses for its radio rows.
+     */
+    fun selectionState(selected: Boolean, lang: QrLanguage): String = if (selected) {
+        ToneCopy("Chuna hua", "Selected", "चुना हुआ").text(lang)
+    } else {
+        ToneCopy("Nahi chuna", "Not selected", "नहीं चुना").text(lang)
+    }
 }
 
 // ------------------------------------------------------------------------------- small components ----
@@ -277,14 +330,20 @@ private fun QrTone.toRiskTone(): RiskTone = when (this) {
  * label that carries the same state in words. [clearAndSetSemantics] removes the glyph (and its
  * shape/colour) from the semantics tree without hiding the neighbouring text, which stays the
  * announced channel (`IconBadge` never carries information the label omits).
+ *
+ * Sized with a **minimum**, not a fixed `.size(32.dp)` (QR-3): at 200 % font scale the 20 sp glyph
+ * grew past 32 dp and was clipped. 48 dp is [TsTokens.MinTouchTarget], so the glyph box never ends up
+ * smaller than the smallest thing the spec allows to be touched, and the inner padding keeps the
+ * glyph off the circle's edge.
  */
 @Composable
 private fun IconBadge(glyph: String, tone: RiskTone, dark: Boolean) {
     Box(
         modifier = Modifier
-            .size(32.dp)
+            .sizeIn(minWidth = TsTokens.MinTouchTarget, minHeight = TsTokens.MinTouchTarget)
             .clearAndSetSemantics { }
-            .background(tone.accent(dark), CircleShape),
+            .background(tone.accent(dark), CircleShape)
+            .padding(TsTokens.SpacingXs),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -309,29 +368,68 @@ private fun LanguageToggle(language: QrLanguage, onEvent: (QrEvent) -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        LanguageChip(
-            label = QrStrings.hinglish,
-            selected = language == QrLanguage.HINGLISH,
-            onClick = { onEvent(QrEvent.SetLanguage(QrLanguage.HINGLISH)) }
-        )
-        LanguageChip(
-            label = QrStrings.english,
-            selected = language == QrLanguage.ENGLISH,
-            onClick = { onEvent(QrEvent.SetLanguage(QrLanguage.ENGLISH)) }
-        )
+        // A radio group around the two chips only (not the label), so TalkBack reports them as one
+        // choice with one of them on (QR-4). Before this, each chip was an unrelated button whose
+        // only difference was a fill colour, and no selected state was exposed at all.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(TsTokens.SpacingSm),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.selectableGroup()
+        ) {
+            LanguageChip(
+                label = QrStrings.hinglish,
+                language = language,
+                selected = language == QrLanguage.HINGLISH,
+                onClick = { onEvent(QrEvent.SetLanguage(QrLanguage.HINGLISH)) }
+            )
+            LanguageChip(
+                label = QrStrings.english,
+                language = language,
+                selected = language == QrLanguage.ENGLISH,
+                onClick = { onEvent(QrEvent.SetLanguage(QrLanguage.ENGLISH)) }
+            )
+        }
     }
 }
 
+/**
+ * One language option: filled when it is the current language, outlined when it is not — the same
+ * look the filled/outlined `Button` pair had, but carrying radio semantics instead of button ones.
+ *
+ * Three things changed for TalkBack (QR-4): `selectable(role = Role.RadioButton)` inside the
+ * [LanguageToggle] group, so the selection is part of the control rather than only a fill colour;
+ * a translated `stateDescription`, because the words the platform derives from `Selected` are not
+ * localised; and the label now resolves through the current language instead of always printing
+ * [ToneCopy.hinglish].
+ */
 @Composable
-private fun LanguageChip(label: ToneCopy, selected: Boolean, onClick: () -> Unit) {
-    val minHeight = Modifier.heightIn(min = TsTokens.MinTouchTarget)
-    if (selected) {
-        Button(onClick = onClick, modifier = minHeight) {
-            Text(label.hinglish, style = MaterialTheme.typography.labelMedium)
-        }
-    } else {
-        OutlinedButton(onClick = onClick, modifier = minHeight) {
-            Text(label.hinglish, style = MaterialTheme.typography.labelMedium)
+private fun LanguageChip(
+    label: ToneCopy,
+    language: QrLanguage,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        color = if (selected) colors.primary else Color.Transparent,
+        contentColor = if (selected) colors.onPrimary else colors.primary,
+        shape = CircleShape,
+        border = if (selected) null else BorderStroke(1.dp, colors.outline),
+        modifier = Modifier
+            .heightIn(min = TsTokens.MinTouchTarget)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                stateDescription = QrA11yCopy.selectionState(selected, language)
+            }
+    ) {
+        Box(
+            modifier = Modifier.padding(
+                horizontal = TsTokens.SpacingLg,
+                vertical = TsTokens.SpacingSm
+            ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = label.text(language), style = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -364,6 +462,9 @@ private fun CameraStatusPanel(
         tone = tone,
         dark = dark,
         modifier = Modifier.semantics(mergeDescendants = true) {
+            // A heading (QR-8): the live camera state is the first thing a user who navigates by
+            // heading should be able to jump to, instead of swiping past setup copy.
+            heading()
             // Said out loud, including "no QR decoded yet": a screen reader must never be told that
             // an undecoded camera means a tampered QR.
             stateDescription = QrA11yCopy.cameraState(
@@ -405,11 +506,18 @@ private fun SignalBanner(
         tone = tone,
         dark = dark,
         modifier = Modifier.semantics(mergeDescendants = true) {
-            // The presentation's own reviewed sentence: MISMATCH says the ids differ, and
-            // UNREADABLE_TIMEOUT says in so many words that it is NOT proof of tampering. Polite
-            // only for the tamper alert — a live region on every decode would re-announce each frame.
-            stateDescription = presentation.contentDescription.text(lang)
-            if (signal == QrSignal.MISMATCH) liveRegion = LiveRegionMode.Polite
+            // A heading (QR-8), so heading navigation lands on the live signal instead of stopping
+            // at the setup copy above it.
+            heading()
+            // The presentation's own reviewed sentence, plus the two masked ids when the alert is up
+            // (QR-1): MISMATCH says the ids differ, and UNREADABLE_TIMEOUT says in so many words that
+            // it is NOT proof of tampering.
+            stateDescription = QrA11yCopy.signalState(presentation = presentation, alert = alert, lang = lang)
+            // Polite live region on the panel itself (QR-1). This is what makes a valid mismatch
+            // audible with the phone still held up at the QR: the value above changes only when the
+            // signal, the language or the frozen alert changes, never per decoded frame, so TalkBack
+            // speaks once per changed signal rather than on every recomposition.
+            liveRegion = LiveRegionMode.Polite
         }
     ) {
         Row(
@@ -435,17 +543,22 @@ private fun SignalBanner(
                     if (alert != null) {
                         // Masked ids only — an alert can be read by TalkBack or screenshotted.
                         //
-                        // Two separate focus stops on purpose: the id the QR produced (with its
-                        // spoofable printed name) and the ids this phone trusts. Merging them into
-                        // one sentence is how a TalkBack user could mistake the sticker's name for
-                        // the registered identity.
+                        // Two separate *lines* on purpose: the id the QR produced (with its
+                        // spoofable printed name) and the ids this phone trusts. They are worded as
+                        // two sentences so a TalkBack user cannot mistake the sticker's name for the
+                        // registered identity, and both are folded into this panel's
+                        // `stateDescription` by [QrA11yCopy.signalState] (QR-1). Their own text is
+                        // cleared from the semantics tree so the ids are not read out twice inside
+                        // the same announcement.
                         Text(
                             text = QrA11yCopy.observedPayee(alert.observedMasked, alert.observedName, lang),
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.clearAndSetSemantics { }
                         )
                         Text(
                             text = QrA11yCopy.expectedPayees(alert.expectedMasked, lang),
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.clearAndSetSemantics { }
                         )
                     }
                 }
@@ -646,17 +759,27 @@ private fun ActionRow(state: QrUiState, lang: QrLanguage, onEvent: (QrEvent) -> 
 }
 
 /**
- * Re-register trigger: a **press and hold for five seconds**, then the PIN.
+ * Re-register trigger: **press and hold for five seconds** — or, with a screen reader on, a plain
+ * double-tap on the control.
  *
- * B06 (`QrWatcherPolicy.reRegisterLongPressMs`) owns the rule; a plain tap must never open the gate,
- * which is why this control has no `onClick` at all — a tap produces no event, and only a completed
- * hold raises [QrEvent.RequestReRegister]. The hold is also why the control is a plain bordered box
- * rather than a Material `Button`: a `Button`'s own click detector consumes the gesture before a
- * parent could time it.
+ * B06 (`QrWatcherPolicy.reRegisterLongPressMs`) owns the rule; a plain sighted tap must never open
+ * the gate, which is why the hold is timed here and a tap produces no event. The **PIN** is the
+ * secret part of the gate, not the hold, so any activation may open the gate and ask for it.
  *
- * Accessibility: the control carries `Role.Button` and a content description that spells out the
- * hold, so TalkBack announces it as actionable; TalkBack's double-tap-and-hold performs the same
- * gesture. The PIN — not the hold — is the secret part of the gate.
+ * That is why the control carries a semantics `onClick` (QR-2) as well as the pointer gesture. It
+ * used to have `role = Role.Button` and nothing else to activate it, and the comment here claimed
+ * TalkBack's double-tap-and-hold performed the same gesture — it does not: TalkBack consumes the
+ * gesture and never delivers the raw down/up pair that `awaitEachGesture` waits for, so the gate was
+ * unreachable with a screen reader on. The semantics action is now the announced way in and the hold
+ * stays the sighted shortcut.
+ *
+ * The hold is also why the trigger is a plain bordered box rather than a Material `Button`: a
+ * `Button`'s own click detector consumes the gesture before a parent could time it. The press is
+ * measured on the monotonic clock instead of a timer coroutine, because the gesture scope is a
+ * *restricted* suspension scope (no `delay`, no `launch` from another dispatcher).
+ *
+ * The whole control is one focus stop: the visible label and the hold hint are already spoken as
+ * part of [QrA11yCopy.reRegisterAction], so their own semantics are cleared rather than repeated.
  */
 @Composable
 private fun HoldToReRegister(
@@ -670,7 +793,16 @@ private fun HoldToReRegister(
     val shape = RoundedCornerShape(TsTokens.CornerSmall)
 
     Column(
-        modifier = modifier,
+        modifier = modifier.semantics(mergeDescendants = true) {
+            role = Role.Button
+            contentDescription = QrA11yCopy.reRegisterAction.text(lang)
+            // What TalkBack activates: the same event the completed hold raises. It opens the PIN
+            // gate only — nothing is re-registered without the PIN.
+            onClick {
+                currentOnHeld()
+                true
+            }
+        },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(TsTokens.SpacingXs)
     ) {
@@ -681,10 +813,6 @@ private fun HoldToReRegister(
                 .clip(shape)
                 .border(1.dp, MaterialTheme.colorScheme.outline, shape)
                 .pointerInput(Unit) {
-                    // The hold is timed with the monotonic clock instead of a timer coroutine: an
-                    // `AwaitPointerEventScope` is a *restricted* suspension scope, so a `delay` or a
-                    // `launch` from another dispatcher is not available inside the gesture. Measuring
-                    // the press and only firing on release keeps the rule exactly "held for 5 s".
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
                         val downAt = SystemClock.uptimeMillis()
@@ -696,24 +824,22 @@ private fun HoldToReRegister(
                         }
                     }
                 }
-                .semantics {
-                    role = Role.Button
-                    contentDescription = label.text(lang) + ". " + QrStrings.reRegisterHold.text(lang)
-                }
                 .padding(horizontal = TsTokens.SpacingSm, vertical = TsTokens.SpacingSm),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = if (holding) QrStrings.reRegisterHolding.text(lang) else label.text(lang),
                 style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.clearAndSetSemantics { }
             )
         }
         Text(
             text = QrStrings.reRegisterHold.text(lang),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.clearAndSetSemantics { }
         )
     }
 }
@@ -749,9 +875,10 @@ private fun ReRegisterPanel(
                 enabled = !state.pinGate.lockedOut,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { contentDescription = QrStrings.pinLabel.text(lang) }
+                // `label`, not `contentDescription` (QR-6): overriding the field's description
+                // replaced the `TextField`'s own semantics — the label, the edit actions and the
+                // "N characters entered" feedback a masked field gives — with one flat sentence.
+                modifier = Modifier.fillMaxWidth()
             )
             Button(
                 onClick = {
@@ -824,6 +951,13 @@ private fun CounterPanel(state: QrUiState, lang: QrLanguage, dark: Boolean) {
     }
 }
 
+/**
+ * The mandatory "pakka confirmation" line, verbatim.
+ *
+ * One node, one sentence (QR-7): the `Surface` used to carry the sentence as a `contentDescription`
+ * *and* render it as a child `Text`, so TalkBack stopped on the same sentence twice. Merging the
+ * descendants keeps the visible `Text` as the single source of the words.
+ */
 @Composable
 private fun MandatoryConfirmationBanner(lang: QrLanguage, dark: Boolean) {
     Surface(
@@ -833,7 +967,7 @@ private fun MandatoryConfirmationBanner(lang: QrLanguage, dark: Boolean) {
         border = BorderStroke(1.dp, RiskTone.NEUTRAL.accent(dark)),
         modifier = Modifier
             .fillMaxWidth()
-            .semantics { contentDescription = QrStrings.mandatoryConfirmation.text(lang) }
+            .semantics(mergeDescendants = true) { }
     ) {
         Text(
             text = QrStrings.mandatoryConfirmation.text(lang),

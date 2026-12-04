@@ -1,5 +1,6 @@
 package ai.trustshield.android.ui.settings
 
+import android.view.View
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -29,12 +30,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -43,11 +47,19 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.delay
 import ai.trustshield.android.data.preferences.AppLanguage
 import ai.trustshield.android.data.preferences.Sensitivity
 import ai.trustshield.android.data.preferences.ThemeMode
 import ai.trustshield.android.ui.theme.TsTokens
 import ai.trustshield.android.ui.theme.TrustShieldTheme
+
+/**
+ * How long the "defaults applied" announcement waits before it is spoken (ST-2). Long enough for
+ * the reset confirmation dialog's window to finish being removed — an announcement made into a
+ * window that is closing is dropped — and short enough to still read as a direct answer to the tap.
+ */
+private const val RESET_ANNOUNCE_DELAY_MS = 400L
 
 /**
  * Strings that exist only for announcements: the state of a control, and the labels of the read-only
@@ -63,6 +75,14 @@ private object SettingsA11yCopy {
     val notSelected = SettingText("Nahi chuna", "Not selected")
     val switchOn = SettingText("Chalu", "On")
     val switchOff = SettingText("Band", "Off")
+
+    /**
+     * Why the Reset button cannot be pressed (ST-5). A disabled Material button carries no click
+     * action, so without this the control is reached as a bare "... , disabled" and the reason is
+     * never spoken. It is only set while the screen really is at defaults, so it can never claim a
+     * reset would be a no-op when it would not be.
+     */
+    val resetAtDefaults = SettingText("Pehle se hi default par hai", "Already at defaults")
 
     val deviceCheckSection = SettingText("Device check", "Device check")
     val showDeviceDetails = SettingText("Device ki jaankari dekhein", "Show device details")
@@ -86,9 +106,12 @@ private object SettingsA11yCopy {
  *  - every row is at least [TsTokens.MinTouchTarget] (48 dp) tall and full width;
  *  - radios use `Role.RadioButton` in a `selectableGroup`, switches use `Role.Switch`, so TalkBack
  *    announces the control type and its checked state;
- *  - each row exposes a merged `contentDescription` (label + detail) **and** a translated
- *    `stateDescription` for the current selection, so the control is never read as a bare
- *    "Switch, on" or as an unlabelled radio;
+ *  - each row merges its own label and detail (no overriding `contentDescription`) and adds a
+ *    translated `stateDescription` for the current selection, so the row is `"<label>. <detail>,
+ *    <state>, radio button / switch"` spoken exactly once, never as a bare "Switch, on" or as an
+ *    unlabelled radio (ST-6);
+ *  - the reset outcome is announced explicitly once, not left to an off-screen live region (ST-2),
+ *    and the disabled Reset button carries the reason in its `stateDescription` (ST-5);
  *  - the screen title is the single top-level heading and every section title carries `heading()`,
  *    so heading navigation walks the sections in order;
  *  - the column scrolls and every label wraps (no `maxLines`), so 200% font scale at 320 dp width
@@ -108,6 +131,33 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val copy: (SettingText) -> String = { state.text(it) }
+
+    // ---- ST-2: the reset outcome is announced, not left at the bottom of the page --------------
+    // The banner is the last child of this scrolling column, so when the confirmation closes the
+    // user is still up at the Reset button and the banner is off-screen. A `liveRegion` on it
+    // would not help: TalkBack drops live-region events from nodes that are not visible to the
+    // user, and moving focus to the banner would yank the screen to the bottom of the page. So the
+    // outcome is announced once, explicitly:
+    //  - the announcement waits for the confirmation dialog's window to finish closing, because an
+    //    announcement dispatched into a window that is being removed is swallowed;
+    //  - `rememberSaveable` stops a rotation with the notice still up from repeating it, and the
+    //    flag is cleared the moment the notice is dismissed so a later reset announces again;
+    //  - the banner itself stays a plain node (no `liveRegion`), so there is exactly one channel
+    //    and the confirmation can never be spoken twice.
+    val view = LocalView.current
+    val resetAppliedMessage = copy(SettingsCopy.resetApplied)
+    var resetAnnounced by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(state.resetApplied, resetAppliedMessage) {
+        if (!state.resetApplied) {
+            resetAnnounced = false
+            return@LaunchedEffect
+        }
+        if (resetAnnounced) return@LaunchedEffect
+        resetAnnounced = true
+        delay(RESET_ANNOUNCE_DELAY_MS)
+        announceToScreenReader(view, resetAppliedMessage)
+    }
 
     Column(
         modifier = modifier
@@ -244,6 +294,15 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(TsTokens.SpacingLg))
 
+        // ST-5: at defaults the button is disabled, and a disabled Material button carries no
+        // click action, so TalkBack would reach it as a bare "... , disabled" and never say why.
+        // The reason rides on the label node inside the button instead of on the button's own
+        // modifier: the button already merges its descendants, so a state description set on the
+        // label is merged up into the single button node (an extra `semantics` block on the button
+        // itself would be a second node carrying text that the button's own merge stops at).
+        // Nothing is set while a reset would actually do something, so the button never claims to
+        // be at defaults when it is not.
+        val resetLabel = copy(SettingsCopy.resetAction)
         OutlinedButton(
             onClick = { onEvent(SettingsEvent.RequestReset) },
             enabled = !state.isAtDefaults,
@@ -252,8 +311,13 @@ fun SettingsScreen(
                 .heightIn(min = TsTokens.MinTouchTarget)
         ) {
             Text(
-                text = copy(SettingsCopy.resetAction),
-                style = MaterialTheme.typography.labelLarge
+                text = resetLabel,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.semantics {
+                    if (state.isAtDefaults) {
+                        stateDescription = copy(SettingsA11yCopy.resetAtDefaults)
+                    }
+                }
             )
         }
 
@@ -436,14 +500,19 @@ private fun SettingsSection(
 }
 
 /**
- * Radio row. [detail] is optional supporting text; label and detail are merged into one TalkBack
- * announcement so the control is never read as an unlabelled radio.
+ * Radio row. [detail] is optional supporting text. The row merges its descendants, so the label and
+ * the detail are spoken as one sentence and the [RadioButton] inside is never a second focus stop
+ * (`onClick = null` keeps it non-interactive and `clearAndSetSemantics` keeps it out of the
+ * announcement entirely).
  *
  * [language] resolves the *state* announcement. `selectable` only sets a `Selected` boolean; the
  * wording TalkBack derives from it is the platform's own and not localised, so an explicit
- * translated `stateDescription` reports the current selection of this row. The row merges its
- * descendants, so the [RadioButton] inside is never a second focus stop (`onClick = null` also
- * keeps it non-interactive).
+ * translated `stateDescription` reports the current selection of this row.
+ *
+ * No `contentDescription`: it would replace the child label and detail with a hand-built copy of the
+ * same words on a node that already merges them, so the row was read twice (ST-6). The merged
+ * children now provide the name and `stateDescription` + `selectable` provide state and role, which
+ * is `"<label>. <detail>, <state>, radio button"` spoken once.
  */
 @Composable
 private fun OptionRow(
@@ -453,7 +522,6 @@ private fun OptionRow(
     language: AppLanguage,
     onClick: () -> Unit
 ) {
-    val description = if (detail.isNullOrBlank()) label else "$label. $detail"
     val stateLabel = (if (selected) SettingsA11yCopy.selected else SettingsA11yCopy.notSelected)
         .forLanguage(language)
     Row(
@@ -466,13 +534,16 @@ private fun OptionRow(
                 onClick = onClick
             )
             .semantics(mergeDescendants = true) {
-                contentDescription = description
                 stateDescription = stateLabel
             }
             .padding(vertical = TsTokens.SpacingXs),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selected, onClick = null)
+        RadioButton(
+            selected = selected,
+            onClick = null,
+            modifier = Modifier.clearAndSetSemantics {}
+        )
         Spacer(Modifier.width(TsTokens.SpacingMd))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -495,6 +566,10 @@ private fun OptionRow(
  * Switch row. The switch itself has `onCheckedChange = null`; the whole 48 dp row is the toggle
  * target and owns the semantics, so TalkBack reports "Switch, on/off" with our label and a
  * translated [stateDescription] instead of the platform's English "On"/"Off".
+ *
+ * As in [OptionRow] there is no `contentDescription` (ST-6): the row merges label and detail, so
+ * adding a hand-built copy of the same words on the same merged node only made the row speak twice.
+ * The decorative [Switch] is cleared so it cannot add a second set of state semantics.
  */
 @Composable
 private fun ToggleRow(
@@ -516,7 +591,6 @@ private fun ToggleRow(
                 onValueChange = onCheckedChange
             )
             .semantics(mergeDescendants = true) {
-                contentDescription = "$label. $detail"
                 stateDescription = stateLabel
             }
             .padding(vertical = TsTokens.SpacingXs),
@@ -535,7 +609,11 @@ private fun ToggleRow(
             )
         }
         Spacer(Modifier.width(TsTokens.SpacingMd))
-        Switch(checked = checked, onCheckedChange = null)
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            modifier = Modifier.clearAndSetSemantics {}
+        )
     }
 }
 
@@ -549,6 +627,27 @@ private fun SupportingNote(text: String) {
     )
 }
 
+/**
+ * Speaks one line to a screen reader without moving focus and without scrolling the page — the
+ * channel ST-2 needs, because the "defaults applied" banner sits at the bottom of a long column.
+ *
+ * `View.announceForAccessibility` is the only announcement channel that exists on every supported
+ * API level (minSdk 26). It is deprecated on API 36 in favour of `AccessibilityManager`, which needs
+ * an `AccessibilityEvent` and API 34; the deprecated call is kept and isolated here, with the reason
+ * written down, instead of being scattered through the screen.
+ */
+@Suppress("DEPRECATION")
+private fun announceToScreenReader(view: View, message: String) {
+    view.announceForAccessibility(message)
+}
+
+/**
+ * The "defaults applied" banner. It is deliberately **not** a `liveRegion` and it does not take
+ * focus: it is the last child of a long scrolling column, so TalkBack would drop a live-region
+ * event for it whenever it is below the fold, and a focus move would jump the screen to the bottom
+ * of the page. The outcome is announced exactly once by the `LaunchedEffect` in [SettingsScreen]
+ * instead, so the banner is a plain readable node the user can also swipe to later (ST-2).
+ */
 @Composable
 private fun ResetAppliedBanner(
     message: String,

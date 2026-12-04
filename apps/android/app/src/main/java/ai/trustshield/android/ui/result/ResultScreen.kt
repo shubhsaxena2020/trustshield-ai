@@ -27,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,15 +53,22 @@ import ai.trustshield.android.ui.theme.onSurface
  * Layout follows `docs/android/UI_SPEC.md`: a scrollable panel with the risk header first, the
  * confidence badge as a separate element, evidence cards carrying exact highlighted quotes, then
  * actions, limitations and the offline/backend note. A critical band is never animated and never
- * pulses; there is no score animation anywhere, because a fake sense of precision is worse than no
- * number at all.
+ * pulses, and the score never animates, because a moving figure sells a precision the local rules do
+ * not have.
+ *
+ * One honest statement about the score (RS-7 in `docs/android/A11Y_AUDIT.md`, issue #115): when the
+ * band carries a deterministic score, [RiskHeader] **draws** it as one small "Score: N/100" line
+ * inside the risk card, and the merged verdict stop **speaks** that same figure once. It is never a
+ * bare line above the panel (that stray host `Text` is what #115 removed) and never a second
+ * utterance: the drawn [Text] is a merged descendant of the block, so its own node is not a focus
+ * stop. When the band carries no score, nothing is drawn and nothing is spoken.
  *
  * Accessibility (QUALITY_GATES section 6):
  *  - colour is never the only differentiator — every tone travels with a glyph, a label and a
  *    content description;
  *  - reading order is risk -> confidence -> evidence: the verdict block is one merged focus stop
- *    that speaks the risk band, the score (when one is known) and the confidence band in a single
- *    utterance, so evidence can never be reached before both are heard;
+ *    that speaks the risk band, the figure the card draws (when one is known) and the confidence
+ *    band in a single utterance, so evidence can never be reached before both are heard;
  *  - the verdict block, the evidence section and the actions section are TalkBack headings, and
  *    every evidence card is one merged stop carrying its severity, its category, its detail and the
  *    exact quote — never a bare quote fragment with no context;
@@ -72,15 +80,18 @@ fun ResultScreen(
     state: ResultUiState,
     language: UiLanguage = UiLanguage.Default,
     /**
-     * The deterministic score behind the band, for TalkBack only.
+     * The deterministic score behind the band, as the host knows it.
      *
-     * Issue #115: this used to be a visible `Text("Risk score: N/100")` in the navigation host, drawn
-     * above the header row. The screen's visual design is a coarse band with no figure (see the class
-     * doc), so the number is only ever *spoken* -- [ResultUiState.screenDescription] appends
-     * [RiskScoreSpeech.announcement] to the verdict block's content description. When this and
-     * [RiskBand.score] are both `null` (the Unable-to-Verify case) no figure is announced at all;
-     * when only this is `null` the figure the band already draws is still spoken, so nothing visible
-     * goes unheard.
+     * Issue #115 removed the stray `Text("Risk score: N/100")` that the navigation host drew *above*
+     * this panel. The figure itself was never removed from the screen: for a verified result
+     * [RiskHeader] **draws** "Score: N/100" inside the risk card (that is [RiskBand.score]), and the
+     * merged verdict stop speaks the same number once — the drawn `Text` is a merged descendant, so
+     * its text never becomes a second utterance. One figure, one drawing, one announcement.
+     *
+     * This parameter only feeds the *spoken* summary, so a host that knows the engine figure can
+     * supply it even when [RiskBand.score] is `null`; it takes precedence over the band's own value.
+     * It is ignored for an Unable-to-Verify result, because that state refuses to state a figure at
+     * all — announcing "0 out of 100" would read as a verdict it just declined to give.
      */
     riskScore: Int? = null,
     onToggleLanguage: () -> Unit = {},
@@ -107,11 +118,14 @@ fun ResultScreen(
 
         // The screen-level announcement lives on the verdict block, not on the bar title: risk first,
         // then the score when the engine gave one (the host's figure wins over the band's own), then
-        // confidence — all before the first evidence card in the reading order.
+        // confidence — all before the first evidence card in the reading order. A figure is only ever
+        // announced for a verified band: Unable to Verify shares this same block and must not be
+        // handed a number it just refused to state.
+        val spokenScore: Int? = if (state.unableToVerify) null else riskScore ?: state.risk.score
         RiskHeader(
             risk = state.risk,
             language = language,
-            spokenSummary = state.screenDescription(language, riskScore ?: state.risk.score)
+            spokenSummary = state.screenDescription(language, spokenScore)
         )
 
         ConfidenceBadgeView(badge = state.confidence, language = language)
@@ -146,15 +160,26 @@ private fun ResultTopBar(
                 modifier = Modifier
                     .widthIn(min = TsTokens.MinTouchTarget)
                     .heightIn(min = TsTokens.MinTouchTarget)
-            ) { Text("\u2039 " + ToneCopy("Peeche", "Back").pick(language)) }
+            ) {
+                // RS-5: the chevron is decoration, not part of the name. It used to be glued into the
+                // label string ("\u2039 Peeche"), so TalkBack read a single-left-angle-quote glyph --
+                // or nothing at all -- before the word. Clearing its semantics keeps the glyph on
+                // screen and drops it from the tree, so the button's merged name is the word alone:
+                // "Peeche, button".
+                Text(
+                    text = "\u2039",
+                    modifier = Modifier.clearAndSetSemantics {}
+                )
+                Text(ToneCopy("Peeche", "Back").pick(language))
+            }
             Spacer(Modifier.width(TsTokens.SpacingSm))
         }
         Text(
             text = ToneCopy(ResultCopy.TITLE_HINGLISH, ResultCopy.TITLE_ENGLISH).pick(language),
             style = MaterialTheme.typography.headlineSmall,
             // The bar title is decoration. The one spoken summary of this screen belongs to the
-            // merged verdict block below, so it is not announced twice here (and the figure it
-            // appends stays spoken-only, never drawn -- issue #115).
+            // merged verdict block below, so it is not announced twice here; the score figure the
+            // header card draws is spoken there too, exactly once (RS-7).
             modifier = Modifier.weight(1f)
         )
         TextButton(
@@ -163,17 +188,52 @@ private fun ResultTopBar(
                 .widthIn(min = TsTokens.MinTouchTarget)
                 .heightIn(min = TsTokens.MinTouchTarget)
                 .semantics {
-                    contentDescription = ResultCopy.LANGUAGE_TOGGLE_DESCRIPTION.pick(language)
+                    // RS-6: the name has to start with what is on screen, or voice control cannot say
+                    // "English" and match the control; it then names the language the tap lands on and
+                    // the one showing now, because the visible label alone never said where it goes.
+                    contentDescription = languageToggleDescription(language)
                 }
         ) {
-            Text(
-                when (language) {
-                    UiLanguage.ENGLISH -> ToneCopy("Hinglish", "Hinglish", "हिंग्लिश").pick(language)
-                    UiLanguage.HINGLISH -> ToneCopy("English", "English", "अंग्रेज़ी").pick(language)
-                    UiLanguage.HINDI -> ToneCopy("Hinglish", "Hinglish", "हिंग्लिश").pick(language)
-                }
-            )
+            Text(languageToggleLabel(language).pick(language))
         }
+    }
+}
+
+/**
+ * The visible label of the language toggle: the language a tap switches **to**.
+ *
+ * This is the design's own wording ("the language toggle shows the *next* language") and it is kept
+ * byte for byte, so the drawn label and the spoken name can never disagree about the target.
+ */
+private fun languageToggleLabel(language: UiLanguage): ToneCopy = when (language) {
+    UiLanguage.ENGLISH -> ToneCopy("Hinglish", "Hinglish", "हिंग्लिश")
+    UiLanguage.HINGLISH -> ToneCopy("English", "English", "अंग्रेज़ी")
+    UiLanguage.HINDI -> ToneCopy("Hinglish", "Hinglish", "हिंग्लिश")
+}
+
+/** The spoken name of [language], used to say which language is showing and which a tap gives. */
+private fun languageName(language: UiLanguage): ToneCopy = when (language) {
+    UiLanguage.HINGLISH -> ToneCopy("Hinglish", "Hinglish", "हिंग्लिश")
+    UiLanguage.ENGLISH -> ToneCopy("English", "English", "अंग्रेज़ी")
+    UiLanguage.HINDI -> ToneCopy("Hindi", "Hindi", "हिंदी")
+}
+
+/**
+ * The accessible name of the language toggle (RS-6).
+ *
+ * Shape: `<visible label>. <what a tap does>: <current> -> <target>`. The visible label comes first
+ * so a voice-control user can say the word they can see; the second clause says which language is
+ * showing and which one the tap gives, which the bare "Bhasha badlein" description never did. No
+ * glyph, and the label is produced by the same [languageToggleLabel] the button draws, so the name
+ * always contains the visible text.
+ */
+private fun languageToggleDescription(language: UiLanguage): String {
+    val label = languageToggleLabel(language).pick(language)
+    val current = languageName(language).pick(language)
+    return when (language) {
+        UiLanguage.HINGLISH -> "$label. Bhasha badlein: $current se $label mein badlein."
+        UiLanguage.ENGLISH -> "$label. Switch language: from $current to $label."
+        UiLanguage.HINDI -> "$label. भाषा बदलें: $current से $label में बदलें।"
     }
 }
 
@@ -189,6 +249,10 @@ private fun ResultTopBar(
  * never presented on its own and its heading flag is swallowed by the merge — the heading has to be
  * declared where TalkBack actually lands. The visible label, glyph and strip stay exactly as they
  * were: colour is the third channel, never the only one.
+ *
+ * The score line is drawn here **and** spoken here (RS-7): the drawn `Text` is one of the merged
+ * descendants, and this block's `contentDescription` is the block's single utterance, so the figure is
+ * heard once, inside that utterance, and never as a stop of its own.
  */
 @Composable
 private fun RiskHeader(risk: RiskBand, language: UiLanguage, spokenSummary: String) {
@@ -225,6 +289,9 @@ private fun RiskHeader(risk: RiskBand, language: UiLanguage, spokenSummary: Stri
                 color = risk.tone.onContainer()
             )
             risk.score?.let { score ->
+                // Drawn, not decoration-hidden: this is the band's own figure. It is also a merged
+                // descendant of the block above, so TalkBack speaks it as part of the verdict
+                // utterance and never as a second stop (RS-7 — "drawn once, heard once").
                 Text(
                     text = ToneCopy("Score: $score/100", "Score: $score/100", "स्कोर: $score/100").pick(language),
                     style = MaterialTheme.typography.titleMedium,
@@ -534,10 +601,15 @@ private fun LimitationsSection(limitations: List<ToneCopy>, language: UiLanguage
     Column(verticalArrangement = Arrangement.spacedBy(TsTokens.SpacingXs)) {
         limitations.forEach { line ->
             Row {
+                // RS-4: the bullet is decoration. As a plain `Text` it was its own TalkBack stop, so
+                // every limitation was heard as a bare "\u2022" and then the sentence, and the count
+                // of stops doubled. Clearing its semantics keeps the dot on screen and removes it
+                // from the tree: one limitation is one utterance, and the sentence is not altered.
                 Text(
                     text = "\u2022",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clearAndSetSemantics {}
                 )
                 Spacer(Modifier.width(TsTokens.SpacingSm))
                 Text(
