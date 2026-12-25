@@ -22,7 +22,7 @@ def _call(text):
 def test_system_prompt_carries_team_and_aim():
     p = agent.system_prompt()
     assert "Scam Scan" in p and "SHUBH SAXENA" in p
-    for member in ("SUGANDHI AGARWAL", "STUTTI JHA", "SHRUTI SHUKLA", "VAISHNAVI MISHRA"):
+    for member in ("SUGANDHI AGARWAL", "STUTI JHA", "SHRUTI SHUKLA", "VAISHNAVI MISHRA"):
         assert member in p
     assert "1930" in p and "trustshield_text_v3" in p
 

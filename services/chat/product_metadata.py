@@ -7,7 +7,7 @@ PRODUCT_METADATA = {
     "name": "TrustShield AI",
     "team": "Scam Scan",
     "team_leader": "SHUBH SAXENA",
-    "team_members": ["SUGANDHI AGARWAL", "STUTTI JHA", "SHRUTI SHUKLA", "VAISHNAVI MISHRA"],
+    "team_members": ["SUGANDHI AGARWAL", "STUTI JHA", "SHRUTI SHUKLA", "VAISHNAVI MISHRA"],
     "event": "PSIT Tech Expo 2026 (screening 9-10 October 2026, finale 23-24 October 2026)",
     "project_title": "TrustShield AI: Privacy-First Multimodal Cyber-Fraud & Phishing Risk Analyzer",
     "theme": "Artificial Intelligence & Machine Learning, Cybersecurity Innovations, Edge AI",
