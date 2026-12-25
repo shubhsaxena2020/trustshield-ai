@@ -19,6 +19,7 @@ pillow-heif==1.8.1
 pillow==12.3.0
 pydantic==2.13.5
 pydantic_core==2.46.5
+pypdf==7.4.2
 pytesseract==0.3.13
 python-multipart==0.0.32
 requests-file==3.0.1

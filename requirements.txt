@@ -15,3 +15,4 @@ joblib
 pytest
 httpx
 defusedxml>=0.7.1
+pypdf>=7.4.2

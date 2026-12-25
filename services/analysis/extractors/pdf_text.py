@@ -1,9 +1,14 @@
 """Bounded, local-only PDF text extraction."""
 from __future__ import annotations
 
+import io
 import re
 import time
+import unicodedata
 import zlib
+
+from pypdf import Configuration, PdfReader, apply_configuration
+from pypdf.errors import LimitReachedError
 
 from .document_types import (
     DocumentRejected,
@@ -20,6 +25,18 @@ _STREAM_RE = re.compile(rb"stream\r?\n(.*?)\r?\n?endstream", re.DOTALL)
 _TYPE_PAGE_RE = re.compile(rb"/Type\s*/Page(?!s)")
 _TJ_STRING_RE = re.compile(rb"\((?:\\.|[^()]*)\)")
 _TJ_SINGLE_RE = re.compile(rb"\((?:\\.|[^()]*)\)\s*Tj", re.DOTALL)
+
+
+# Page content above this size is not real text, and parsing it would hold a worker for too long.
+_MAX_STREAM_BYTES = 5 * 1024 * 1024
+_PYPDF_LIMITS = Configuration(
+    maximum_declared_stream_length=_MAX_STREAM_BYTES,
+    array_based_stream_maximum_output_length=_MAX_STREAM_BYTES,
+    zlib_maximum_output_length=_MAX_STREAM_BYTES,
+    lzw_maximum_output_length=_MAX_STREAM_BYTES,
+    run_length_maximum_output_length=_MAX_STREAM_BYTES,
+    stream_decoding_work_maximum_length=MAX_DECOMPRESSED_BYTES,
+)
 
 
 def max_document_bytes() -> int:
@@ -187,11 +204,76 @@ def _extract_strings(content: bytes) -> list[str]:
         idx = s.rfind(b")")
         if idx != -1:
             found.append(_decode_pdf_string(s[: idx + 1]))
-    # fallback: any parenthesized string
-    if not found:
-        for m in re.finditer(rb"\((?:\\.|[^()]*)\)", content):
-            found.append(_decode_pdf_string(m.group(0)))
     return found
+
+
+def _is_readable(text: str) -> bool:
+    """False for empty text and for font or image bytes that were mistaken for text."""
+    visible = [ch for ch in text if not ch.isspace()]
+    if not any(ch.isalnum() for ch in visible):
+        return False
+    undecoded = sum(ch == "\ufffd" or unicodedata.category(ch) in {"Cc", "Cn", "Co", "Cs"} for ch in visible)
+    return undecoded <= len(visible) * 0.1
+
+
+def _read_pages(data: bytes, start: float) -> list[str] | None:
+    """Text of each page, using the document's own font tables. None when the file structure cannot be read."""
+    def check_deadline(*_args) -> None:
+        _deadline(start)
+
+    try:
+        with apply_configuration(_PYPDF_LIMITS):
+            pages = PdfReader(io.BytesIO(data)).pages
+            if len(pages) > MAX_PAGES:
+                raise DocumentRejected(422, "too_many_pages", "PDF exceeds the page limit.")
+            texts, size = [], 0
+            for page in pages:
+                _deadline(start)
+                texts.append(page.extract_text(visitor_operand_before=check_deadline))
+                size += len(texts[-1])
+                if size > MAX_EXTRACTED_TEXT_CHARS:
+                    break
+            return texts or None
+    except DocumentRejected:
+        raise
+    except LimitReachedError as exc:
+        raise DocumentRejected(422, "decompression_bomb", "PDF stream decompressed size exceeds the limit.") from exc
+    except Exception:  # a damaged file can fail anywhere in the parser; the simple reader below decides what to report
+        return None
+
+
+def _scan_streams(data: bytes, start: float) -> list[str]:
+    """Simple reader for damaged files: text operators in every stream, without font tables."""
+    text_parts: list[str] = []
+    decompressed_total = 0
+    for m in _STREAM_RE.finditer(data):
+        _deadline(start)
+        # Determine if the containing object declares FlateDecode.
+        # Look backwards a bounded window for the object header.
+        stream_start = m.start()
+        window_start = max(0, stream_start - 512)
+        header = data[window_start:stream_start]
+        raw = m.group(1)
+        # Strip a single trailing newline before endstream (already handled by regex).
+        if b"FlateDecode" in header:
+            remaining_budget = MAX_DECOMPRESSED_BYTES - decompressed_total
+            if remaining_budget <= 0:
+                raise DocumentRejected(422, "decompression_bomb", "PDF stream decompressed size exceeds the limit.")
+            try:
+                decompressed = _bounded_inflate(raw, min(remaining_budget, MAX_DECOMPRESSED_BYTES), start)
+            except DocumentRejected:
+                raise
+        else:
+            decompressed = raw
+        # Account for this stream toward the cumulative decompressed budget.
+        stream_size = len(decompressed)
+        decompressed_total += stream_size
+        if decompressed_total > MAX_DECOMPRESSED_BYTES:
+            raise DocumentRejected(422, "decompression_bomb", "PDF stream decompressed size exceeds the limit.")
+        strings = _extract_strings(decompressed)
+        if strings:
+            text_parts.append(" ".join(strings))
+    return text_parts
 
 
 def extract_pdf(data: bytes, declared_mime: str | None = None, filename: str | None = None) -> ExtractedDocument:
@@ -223,38 +305,16 @@ def extract_pdf(data: bytes, declared_mime: str | None = None, filename: str | N
         raise DocumentRejected(422, "too_many_pages", "PDF exceeds the page limit.")
 
     _deadline(start)
-    # Decompress streams and extract text.
-    text_parts: list[str] = []
-    stream_count = 0
-    decompressed_total = 0
-    for m in _STREAM_RE.finditer(data):
-        _deadline(start)
-        # Determine if the containing object declares FlateDecode.
-        # Look backwards a bounded window for the object header.
-        stream_start = m.start()
-        window_start = max(0, stream_start - 512)
-        header = data[window_start:stream_start]
-        raw = m.group(1)
-        # Strip a single trailing newline before endstream (already handled by regex).
-        if b"FlateDecode" in header:
-            remaining_budget = MAX_DECOMPRESSED_BYTES - decompressed_total
-            if remaining_budget <= 0:
-                raise DocumentRejected(422, "decompression_bomb", "PDF stream decompressed size exceeds the limit.")
+    text_parts = _read_pages(data, start)
+    if text_parts is None:
+        text_parts = _scan_streams(data, start)
+    else:
+        page_count = len(text_parts)
+        if not _is_readable("".join(text_parts)):
             try:
-                decompressed = _bounded_inflate(raw, min(remaining_budget, MAX_DECOMPRESSED_BYTES), start)
+                text_parts = _scan_streams(data, start)
             except DocumentRejected:
-                raise
-        else:
-            decompressed = raw
-        # Account for this stream toward the cumulative decompressed budget.
-        stream_size = len(decompressed)
-        decompressed_total += stream_size
-        if decompressed_total > MAX_DECOMPRESSED_BYTES:
-            raise DocumentRejected(422, "decompression_bomb", "PDF stream decompressed size exceeds the limit.")
-        stream_count += 1
-        strings = _extract_strings(decompressed)
-        if strings:
-            text_parts.append(" ".join(strings))
+                pass  # reported below as unreadable
 
     _deadline(start)
     text = "\n".join(text_parts)
@@ -262,14 +322,16 @@ def extract_pdf(data: bytes, declared_mime: str | None = None, filename: str | N
     text = re.sub(r"[ \t\r\f\v]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
 
+    if not _is_readable(text):
+        raise DocumentRejected(422, "unreadable_pdf",
+                               "No readable text was found in this PDF, so it was not checked. Upload a screenshot of the page instead.")
+
     truncated = False
     if len(text) > MAX_EXTRACTED_TEXT_CHARS:
         text = text[:MAX_EXTRACTED_TEXT_CHARS]
         truncated = True
 
     warnings = []
-    if stream_count == 0:
-        warnings.append("No content streams were found; the PDF may be scanned or empty.")
     if truncated:
         warnings.append("PDF text was truncated to the extraction limit.")
 
@@ -279,7 +341,6 @@ def extract_pdf(data: bytes, declared_mime: str | None = None, filename: str | N
         metadata={
             "size_bytes": size,
             "page_count": page_count,
-            "stream_count": stream_count,
             "char_count": len(text),
             "truncated": truncated,
         },
