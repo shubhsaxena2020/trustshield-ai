@@ -14,12 +14,12 @@ import logging
 import os
 import re
 import urllib.request
+import uuid
 from dataclasses import dataclass
 from typing import Callable
 
 from services.chat.explain import (
     _REMOTE_MAX_TOKENS,
-    _REMOTE_TIMEOUT_SECONDS,
     _scrub_provider_output,
     _validate_base_url,
     chat_grounding_violations,
@@ -51,8 +51,31 @@ class AgentReply:
     used_scanner: bool
 
 
+_ENV_KEYS = ("NILABH_LLM_BASE_URL", "NILABH_LLM_API_KEY", "NILABH_LLM_MODEL")
+
+
+def _endpoints() -> list[tuple[str, str, str]]:
+    """(base_url, api_key, model) in the order they are tried: NILABH_LLM_*, then the optional backups NILABH_LLM_*_2 and _3."""
+    found = []
+    for suffix in ("", "_2", "_3"):
+        values = [os.getenv(k + suffix, "").strip() for k in _ENV_KEYS]
+        if all(values):
+            found.append((values[0].rstrip("/"), values[1], values[2]))
+    return found
+
+
+def _open(endpoint: tuple[str, str, str], body: dict, timeout: float):
+    base_url, api_key, model = endpoint
+    _validate_base_url(base_url)
+    # OpenCode Go refuses the default Python User-Agent (HTTP 403, code 1010) and requests without a session id (HTTP 400).
+    request = urllib.request.Request(f"{base_url}/chat/completions", data=json.dumps({"model": model, **body}).encode(),
+                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}",
+                                              "User-Agent": "TrustShield/1.0", "x-opencode-session": f"trustshield-{uuid.uuid4().hex}"})
+    return urllib.request.urlopen(request, timeout=timeout)  # noqa: S310 # nosec B310 (scheme validated by _validate_base_url)
+
+
 def configured() -> bool:
-    return all(os.getenv(k, "").strip() for k in ("NILABH_LLM_BASE_URL", "NILABH_LLM_API_KEY", "NILABH_LLM_MODEL"))
+    return bool(_endpoints())
 
 
 def system_prompt() -> str:
@@ -131,18 +154,21 @@ _HAS_LINK_OR_NUMBER = re.compile(r"https?://|www\.|\.\w{2,}/|\d{3,}")
 
 
 def _post(messages: list[dict], tools: list[dict] | None, max_tokens: int | None = None) -> dict:
-    base_url = os.environ["NILABH_LLM_BASE_URL"].rstrip("/")
-    api_key = os.environ["NILABH_LLM_API_KEY"]
-    _validate_base_url(base_url)
-    body: dict = {"model": os.environ["NILABH_LLM_MODEL"], "messages": messages, "stream": False,
-                  "max_tokens": max_tokens or _REMOTE_MAX_TOKENS, "temperature": 0.3}
+    body: dict = {"messages": messages, "stream": False, "max_tokens": max_tokens or _REMOTE_MAX_TOKENS, "temperature": 0.3,
+                  "thinking": {"type": "disabled"}}
     if tools:
         body["tools"] = tools
-    request = urllib.request.Request(f"{base_url}/chat/completions", data=json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"})
-    with urllib.request.urlopen(request, timeout=_REMOTE_TIMEOUT_SECONDS) as response:  # noqa: S310 # nosec B310 (scheme validated by _validate_base_url)
-        payload = json.loads(response.read())
-    return payload["choices"][0]["message"] | {"_key": api_key}
+    endpoints = _endpoints()
+    for i, endpoint in enumerate(endpoints):
+        try:
+            with _open(endpoint, body, _POST_TIMEOUT_SECONDS) as response:
+                payload = json.loads(response.read())
+            return payload["choices"][0]["message"] | {"_key": endpoint[1]}
+        except Exception as exc:
+            _log.info("model endpoint %d failed error_type=%s", i + 1, type(exc).__name__)
+            if i == len(endpoints) - 1:
+                raise
+    raise RuntimeError("no model endpoint configured")
 
 
 def run(message: str, history: list[dict], scan: Callable[[str], str]) -> AgentReply | None:
@@ -198,21 +224,36 @@ def _single_turn(system: str, user: str, max_tokens: int = 1200) -> str | None:
 # A streamed reply that goes silent for this long is abandoned, so the user gets the deterministic answer in about half a minute
 # instead of waiting for the platform to cut the connection (observed 2026-10-04: model silences of 90+ s).
 _STREAM_SILENCE_SECONDS = 25
+_POST_TIMEOUT_SECONDS = 40
 
 
 def _stream_post(messages: list[dict], tools: list[dict] | None):
-    """Yields the model's streamed delta objects (content and tool-call fragments) as they arrive."""
-    base_url = os.environ["NILABH_LLM_BASE_URL"].rstrip("/")
-    api_key = os.environ["NILABH_LLM_API_KEY"]
-    _validate_base_url(base_url)
+    """Yields the model's streamed delta objects (content and tool-call fragments) as they arrive. If an endpoint fails before it
+    sent anything, the next one is tried."""
     # Reasoning is switched off for chat: it roughly halves the wait (measured 7.7 s vs 15.9 s) with the same answer length.
-    body: dict = {"model": os.environ["NILABH_LLM_MODEL"], "messages": messages, "stream": True,
-                  "max_tokens": _REMOTE_MAX_TOKENS, "temperature": 0.3, "chat_template_kwargs": {"enable_thinking": False}}
+    body: dict = {"messages": messages, "stream": True, "max_tokens": _REMOTE_MAX_TOKENS, "temperature": 0.3,
+                  "thinking": {"type": "disabled"}}
     if tools:
         body["tools"] = tools
-    request = urllib.request.Request(f"{base_url}/chat/completions", data=json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"})
-    with urllib.request.urlopen(request, timeout=_STREAM_SILENCE_SECONDS) as response:  # noqa: S310 # nosec B310 (scheme validated by _validate_base_url)
+    endpoints = _endpoints()
+    for i, endpoint in enumerate(endpoints):
+        started = False
+        try:
+            for delta in _stream_deltas(endpoint, body):
+                started = started or bool(delta.get("content") or delta.get("tool_calls"))
+                yield delta
+            if started:
+                return
+            raise ValueError("empty reply")
+        except Exception as exc:
+            _log.info("model endpoint %d failed error_type=%s", i + 1, type(exc).__name__)
+            if started or i == len(endpoints) - 1:
+                raise
+    raise RuntimeError("no model endpoint configured")
+
+
+def _stream_deltas(endpoint: tuple[str, str, str], body: dict):
+    with _open(endpoint, body, _STREAM_SILENCE_SECONDS) as response:
         for raw in response:
             line = raw.decode("utf-8", "replace").strip()
             if not line.startswith("data:"):

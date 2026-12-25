@@ -16,6 +16,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Callable
@@ -1125,7 +1126,8 @@ def _remote_call_once(base_url: str, api_key: str, model: str, prompt: str, max_
     body = json.dumps({"model": model, "messages": messages, "temperature": 0.1,
                        "max_tokens": max_tokens, "stream": False}).encode()
     request = urllib.request.Request(f"{base_url}/chat/completions", data=body,
-                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"})
+                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}",
+                                              "User-Agent": "TrustShield/1.0", "x-opencode-session": f"trustshield-{uuid.uuid4().hex}"})
     with urllib.request.urlopen(request, timeout=_REMOTE_TIMEOUT_SECONDS) as response:  # noqa: S310 # nosec B310 (scheme validated by _validate_base_url)
         payload = json.loads(response.read())
         text = _scrub_provider_output(payload["choices"][0]["message"]["content"], api_key)
